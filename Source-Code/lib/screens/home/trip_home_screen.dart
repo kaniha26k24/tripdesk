@@ -5,6 +5,8 @@ import '../../models/trip.dart';
 import '../../providers/trip_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_spacing.dart';
+import '../../utils/date_formatter.dart';
+import '../../utils/money_formatter.dart';
 
 class TripHomeScreen extends StatefulWidget {
   const TripHomeScreen({super.key});
@@ -171,9 +173,8 @@ class _TripCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date =
-        '${trip.startDate.day}/${trip.startDate.month}/${trip.startDate.year}';
-    final total = _formatPaise(totalPaise);
+    final date = DateFormatter.format(trip.startDate);
+    final total = MoneyFormatter.fromPaise(totalPaise);
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
       child: InkWell(
@@ -289,12 +290,6 @@ class _TripCard extends StatelessWidget {
         SnackBar(content: Text('Could not delete trip: ${result.message}')),
       );
     }
-  }
-
-  String _formatPaise(int paise) {
-    final rupees = paise ~/ 100;
-    final fraction = paise % 100;
-    return '₹$rupees.${fraction.toString().padLeft(2, '0')}';
   }
 
 }

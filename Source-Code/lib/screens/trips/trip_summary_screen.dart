@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../models/expense.dart';
 import '../../providers/trip_provider.dart';
+import '../../utils/date_formatter.dart';
+import '../../utils/money_formatter.dart';
 import '../invalid_route_screen.dart';
 
 class TripSummaryScreen extends StatelessWidget {
@@ -43,7 +45,7 @@ class TripSummaryScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        _formatPaise(total),
+                        MoneyFormatter.fromPaise(total),
                         style: Theme.of(context).textTheme.headlineMedium,
                       ),
                       const SizedBox(height: 8),
@@ -55,18 +57,82 @@ class TripSummaryScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${trip.origin} → ${trip.destination}',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${DateFormatter.format(trip.startDate)} • '
+                        '${trip.distanceKm.toStringAsFixed(1)} km',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Category totals',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
               ...ExpenseCategory.values.map(
                 (category) {
                   final categoryTotal = totals[category] ?? 0;
                   final percentage =
                       provider.categoryPercentage(tripId, category);
-                  return Card(
-                    child: ListTile(
-                      title: Text(category.name),
-                      subtitle: Text(
-                        '${percentage.toStringAsFixed(1)}%',
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  _categoryIcon(category),
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    _categoryName(category),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                ),
+                                Text(
+                                  MoneyFormatter.fromPaise(categoryTotal),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            LinearProgressIndicator(
+                              value: percentage / 100,
+                              minHeight: 8,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${percentage.toStringAsFixed(1)}%',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
                       ),
-                      trailing: Text(_formatPaise(categoryTotal)),
                     ),
                   );
                 },
@@ -78,7 +144,7 @@ class TripSummaryScreen extends StatelessWidget {
                   trailing: Text(
                     costKm == null
                         ? 'Unavailable'
-                        : '${_formatPaise(costKm.round())}/km',
+                        : '${MoneyFormatter.fromPaise(costKm.round())}/km',
                   ),
                 ),
               ),
@@ -91,7 +157,7 @@ class TripSummaryScreen extends StatelessWidget {
                   trailing: Text(
                     highest == null
                         ? '-'
-                        : _formatPaise(highest.amountPaise),
+                        : MoneyFormatter.fromPaise(highest.amountPaise),
                   ),
                 ),
               ),
@@ -102,9 +168,29 @@ class TripSummaryScreen extends StatelessWidget {
     );
   }
 
-  String _formatPaise(int paise) {
-    final rupees = paise ~/ 100;
-    final fraction = paise % 100;
-    return '₹$rupees.${fraction.toString().padLeft(2, '0')}';
+  IconData _categoryIcon(ExpenseCategory category) {
+    switch (category) {
+      case ExpenseCategory.toll:
+        return Icons.toll;
+      case ExpenseCategory.fuel:
+        return Icons.local_gas_station;
+      case ExpenseCategory.parking:
+        return Icons.local_parking;
+      case ExpenseCategory.other:
+        return Icons.receipt_long;
+    }
+  }
+
+  String _categoryName(ExpenseCategory category) {
+    switch (category) {
+      case ExpenseCategory.toll:
+        return 'Toll';
+      case ExpenseCategory.fuel:
+        return 'Fuel';
+      case ExpenseCategory.parking:
+        return 'Parking';
+      case ExpenseCategory.other:
+        return 'Other';
+    }
   }
 }

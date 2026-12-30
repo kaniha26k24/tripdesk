@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/calculation.dart';
+import '../utils/date_formatter.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key, required this.calculations, required this.onClear});
@@ -33,7 +34,7 @@ class HistoryScreen extends StatelessWidget {
                       '${calculation.roofArea.toStringAsFixed(1)} m² roof · ${calculation.rainfall.toStringAsFixed(1)} mm rain',
                     ),
                     trailing: Text(
-                      '${calculation.createdAt.day}/${calculation.createdAt.month}',
+                      DateFormatter.format(calculation.createdAt),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),

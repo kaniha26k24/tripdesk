@@ -174,6 +174,68 @@ void main() {
     expect(find.textContaining('parking'), findsOneWidget);
     expect(find.textContaining('fuel'), findsNothing);
   });
+
+  testWidgets('category filter changes visible list only', (tester) async {
+    final trip = Trip(
+      id: 'trip-1',
+      name: 'Office trip',
+      origin: 'Home',
+      destination: 'Office',
+      startDate: DateTime.utc(2026),
+      distanceKm: 100,
+    );
+    final fuel = Expense(
+      id: 'expense-fuel',
+      tripId: 'trip-1',
+      category: ExpenseCategory.fuel,
+      amountPaise: 10000,
+      date: DateTime.utc(2026),
+    );
+    final toll = Expense(
+      id: 'expense-toll',
+      tripId: 'trip-1',
+      category: ExpenseCategory.toll,
+      amountPaise: 5000,
+      date: DateTime.utc(2026),
+    );
+    final storage = FakeDetailsStorage()
+      ..loadResult = StorageResult(
+        status: StorageStatus.success,
+        message: 'Loaded.',
+        data: StoredTripDeskData(
+          trips: [trip],
+          expenses: [fuel, toll],
+        ),
+      );
+    final provider = TripProvider(storage: storage);
+    await provider.loadData();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: const MaterialApp(
+          home: TripDetailsScreen(tripId: 'trip-1'),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(
+      find.widgetWithText(ChoiceChip, 'Fuel'),
+    );
+    await tester.pump();
+    expect(find.textContaining('fuel'), findsOneWidget);
+    expect(find.textContaining('toll'), findsNothing);
+    expect(provider.expenses, hasLength(2));
+    expect(provider.tripTotalPaise('trip-1'), 15000);
+
+    await tester.tap(
+      find.widgetWithText(ChoiceChip, 'Parking'),
+    );
+    await tester.pump();
+    expect(find.text('No expenses in this category.'), findsOneWidget);
+    expect(provider.expenses, hasLength(2));
+    expect(provider.tripTotalPaise('trip-1'), 15000);
+  });
 }
 
 class FakeDetailsStorage extends StorageService {

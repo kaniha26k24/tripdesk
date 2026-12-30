@@ -4,29 +4,45 @@ import 'package:provider/provider.dart';
 import '../../models/expense.dart';
 import '../../providers/trip_provider.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/date_formatter.dart';
+import '../../utils/money_formatter.dart';
 import '../invalid_route_screen.dart';
 
-class TripDetailsScreen extends StatelessWidget {
+class TripDetailsScreen extends StatefulWidget {
   const TripDetailsScreen({super.key, required this.tripId});
 
   final String tripId;
+
+  @override
+  State<TripDetailsScreen> createState() => _TripDetailsScreenState();
+}
+
+class _TripDetailsScreenState extends State<TripDetailsScreen> {
+  ExpenseCategory? _category;
 
   @override
   Widget build(BuildContext context) {
     return Consumer<TripProvider>(
       builder: (context, provider, _) {
         final trip = provider.trips.where(
-              (item) => item.id == tripId,
+              (item) => item.id == widget.tripId,
             ).firstOrNull;
         if (trip == null) {
           return const InvalidRouteScreen(
             message: 'This trip no longer exists.',
           );
         }
-        final expenses =
-            provider.expenses.where((item) => item.tripId == tripId).toList();
-        final totalPaise = provider.tripTotalPaise(tripId);
-        final costPerKm = provider.costPerKilometrePaise(tripId);
+        final allExpenses = provider.expenses
+            .where((item) => item.tripId == widget.tripId)
+            .toList();
+        final expenses = _category == null
+            ? allExpenses
+            : allExpenses
+                .where((item) => item.category == _category)
+                .toList();
+        final totalPaise = provider.tripTotalPaise(widget.tripId);
+        final costPerKm =
+            provider.costPerKilometrePaise(widget.tripId);
         return Scaffold(
           appBar: AppBar(
             title: Text(trip.name),
@@ -36,7 +52,8 @@ class TripDetailsScreen extends StatelessWidget {
                 onPressed: () => Navigator.pushNamed(
                   context,
                   AppRoutes.tripEdit,
-                  arguments: TripEditRouteArgs(tripId: tripId),
+                  arguments:
+                      TripEditRouteArgs(tripId: widget.tripId),
                 ),
                 icon: const Icon(Icons.edit_outlined),
               ),
@@ -45,7 +62,8 @@ class TripDetailsScreen extends StatelessWidget {
                 onPressed: () => Navigator.pushNamed(
                   context,
                   AppRoutes.tripSummary,
-                  arguments: TripSummaryRouteArgs(tripId: tripId),
+                  arguments:
+                      TripSummaryRouteArgs(tripId: widget.tripId),
                 ),
                 icon: const Icon(Icons.analytics_outlined),
               ),
@@ -55,7 +73,8 @@ class TripDetailsScreen extends StatelessWidget {
             onPressed: () => Navigator.pushNamed(
               context,
               AppRoutes.expenseAdd,
-              arguments: ExpenseEditRouteArgs(tripId: tripId),
+              arguments:
+                  ExpenseEditRouteArgs(tripId: widget.tripId),
             ),
             icon: const Icon(Icons.add),
             label: const Text('Add expense'),
@@ -80,36 +99,65 @@ class TripDetailsScreen extends StatelessWidget {
                         children: [
                           _SummaryItem(
                             label: 'Total expense',
-                            value: _formatPaise(totalPaise),
+                            value: MoneyFormatter.fromPaise(totalPaise),
                           ),
                           _SummaryItem(
                             label: 'Cost per km',
                             value: costPerKm == null
                                 ? 'Unavailable'
-                                : '${_formatPaise(costPerKm.round())}/km',
+                                : '${MoneyFormatter.fromPaise(costPerKm.round())}/km',
                           ),
                         ],
                       ),
                       const SizedBox(height: 8),
                       Text(
                         '${trip.distanceKm.toStringAsFixed(1)} km • '
-                        '${trip.startDate.day}/${trip.startDate.month}/${trip.startDate.year}',
+                        '${DateFormatter.format(trip.startDate)}',
                       ),
                     ],
               ),
               ),
               ),
               const SizedBox(height: 20),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('All'),
+                    selected: _category == null,
+                    onSelected: (_) => setState(() => _category = null),
+                  ),
+                  ...ExpenseCategory.values.map(
+                    (category) => ChoiceChip(
+                      label: Text(_categoryName(category)),
+                      selected: _category == category,
+                      onSelected: (_) =>
+                          setState(() => _category = category),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               Text(
                 'Expenses',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
-              if (expenses.isEmpty)
+              if (allExpenses.isEmpty)
                 const Card(
                   child: Padding(
                     padding: EdgeInsets.all(20),
                     child: Text('No expenses yet.'),
+                  ),
+                )
+              else if (expenses.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Text(
+                      'No expenses in this category.',
+                    ),
                   ),
                 )
               else
@@ -129,7 +177,7 @@ class TripDetailsScreen extends StatelessWidget {
                     onDismissed: (_) async {
                       final result = await provider.deleteExpense(
                         expense.id,
-                        tripId: tripId,
+                        tripId: widget.tripId,
                       );
                       if (!context.mounted) return;
                       if (result.isFailure) {
@@ -169,16 +217,17 @@ class TripDetailsScreen extends StatelessWidget {
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
                       leading: Icon(_categoryIcon(expense.category)),
-                      title: Text(_formatPaise(expense.amountPaise)),
+                      title:
+                          Text(MoneyFormatter.fromPaise(expense.amountPaise)),
                       subtitle: Text(
                         '${expense.category.name} • '
-                        '${expense.date.day}/${expense.date.month}/${expense.date.year}',
+                        '${DateFormatter.format(expense.date)}',
                       ),
                       onTap: () => Navigator.pushNamed(
                         context,
                         AppRoutes.expenseEdit,
                         arguments: ExpenseEditRouteArgs(
-                          tripId: tripId,
+                          tripId: widget.tripId,
                           expenseId: expense.id,
                         ),
                       ),
@@ -191,7 +240,7 @@ class TripDetailsScreen extends StatelessWidget {
                               context,
                               AppRoutes.expenseEdit,
                               arguments: ExpenseEditRouteArgs(
-                                tripId: tripId,
+                                tripId: widget.tripId,
                                 expenseId: expense.id,
                               ),
                             ),
@@ -250,7 +299,7 @@ class TripDetailsScreen extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    final result = await provider.deleteTrip(tripId);
+    final result = await provider.deleteTrip(widget.tripId);
     if (!context.mounted) return;
     if (result.isFailure) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -272,7 +321,7 @@ class TripDetailsScreen extends StatelessWidget {
       builder: (_) => AlertDialog(
         title: const Text('Delete expense?'),
         content: Text(
-          'Delete this ${_formatPaise(amountPaise)} expense?',
+          'Delete this ${MoneyFormatter.fromPaise(amountPaise)} expense?',
         ),
         actions: [
           TextButton(
@@ -289,7 +338,7 @@ class TripDetailsScreen extends StatelessWidget {
     if (confirmed != true || !context.mounted) return;
     final result = await provider.deleteExpense(
       expenseId,
-      tripId: tripId,
+      tripId: widget.tripId,
     );
     if (!context.mounted) return;
     if (result.isFailure) {
@@ -333,10 +382,17 @@ class TripDetailsScreen extends StatelessWidget {
     }
   }
 
-  String _formatPaise(int paise) {
-    final rupees = paise ~/ 100;
-    final remainder = paise % 100;
-    return '₹$rupees.${remainder.toString().padLeft(2, '0')}';
+  String _categoryName(ExpenseCategory category) {
+    switch (category) {
+      case ExpenseCategory.toll:
+        return 'Toll';
+      case ExpenseCategory.fuel:
+        return 'Fuel';
+      case ExpenseCategory.parking:
+        return 'Parking';
+      case ExpenseCategory.other:
+        return 'Other';
+    }
   }
 }
 

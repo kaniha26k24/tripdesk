@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/expense.dart';
 import '../../providers/trip_provider.dart';
 import '../invalid_route_screen.dart';
+import '../../utils/date_formatter.dart';
 
 class ExpenseFormScreen extends StatefulWidget {
   const ExpenseFormScreen({
@@ -175,7 +176,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
               onPressed: _pickDate,
               icon: const Icon(Icons.calendar_today),
               label: Text(
-                '${_date.day}/${_date.month}/${_date.year}',
+                DateFormatter.format(_date),
               ),
             ),
             const SizedBox(height: 16),

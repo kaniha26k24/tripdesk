@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/trip.dart';
 import '../../providers/trip_provider.dart';
 import '../invalid_route_screen.dart';
+import '../../utils/date_formatter.dart';
 
 class AddEditTripScreen extends StatefulWidget {
   const AddEditTripScreen({super.key, this.tripId});
@@ -182,7 +183,7 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
               onPressed: _pickDate,
               icon: const Icon(Icons.calendar_today),
               label: Text(
-                '${_startDate.day}/${_startDate.month}/${_startDate.year}',
+                DateFormatter.format(_startDate),
               ),
             ),
             const SizedBox(height: 24),
