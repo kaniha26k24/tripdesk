@@ -3,8 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../models/trip.dart';
 import '../../providers/trip_provider.dart';
-import '../invalid_route_screen.dart';
 import '../../utils/date_formatter.dart';
+import '../invalid_route_screen.dart';
 
 class AddEditTripScreen extends StatefulWidget {
   const AddEditTripScreen({super.key, this.tripId});
@@ -120,87 +120,87 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
       appBar: AppBar(
         title: Text(tripId == null ? 'Add trip' : 'Edit trip'),
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            TextFormField(
-              controller: _name,
-              decoration: const InputDecoration(
-                labelText: 'Trip name',
-                border: OutlineInputBorder(),
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              TextFormField(
+                controller: _name,
+                decoration: const InputDecoration(
+                  labelText: 'Trip name',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) =>
+                    value == null || value.trim().isEmpty
+                        ? 'Enter a trip name.'
+                        : null,
               ),
-              validator: (value) =>
-                  value == null || value.trim().isEmpty
-                      ? 'Enter a trip name.'
-                      : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _origin,
-              decoration: const InputDecoration(
-                labelText: 'Origin',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _origin,
+                decoration: const InputDecoration(
+                  labelText: 'Origin',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) =>
+                    value == null || value.trim().isEmpty
+                        ? 'Enter an origin.'
+                        : null,
               ),
-              validator: (value) =>
-                  value == null || value.trim().isEmpty
-                      ? 'Enter an origin.'
-                      : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _destination,
-              decoration: const InputDecoration(
-                labelText: 'Destination',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _destination,
+                decoration: const InputDecoration(
+                  labelText: 'Destination',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) =>
+                    value == null || value.trim().isEmpty
+                        ? 'Enter a destination.'
+                        : null,
               ),
-              validator: (value) =>
-                  value == null || value.trim().isEmpty
-                      ? 'Enter a destination.'
-                      : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _distance,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Distance',
-                suffixText: 'km',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _distance,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'Distance',
+                  suffixText: 'km',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  final number = double.tryParse(value ?? '');
+                  if (number == null || !number.isFinite || number <= 0) {
+                    return 'Enter a distance greater than zero.';
+                  }
+                  return null;
+                },
               ),
-              validator: (value) {
-                final number = double.tryParse(value ?? '');
-                if (number == null || !number.isFinite || number <= 0) {
-                  return 'Enter a distance greater than zero.';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.calendar_today),
-              label: Text(
-                DateFormatter.format(_startDate),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: _pickDate,
+                icon: const Icon(Icons.calendar_today),
+                label: Text(DateFormatter.format(_startDate)),
               ),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _saving ||
-                      context.watch<TripProvider>().isSubmitting
-                  ? null
-                  : _save,
-              child: Text(
-                _saving
-                    ? 'Saving...'
-                    : tripId == null
-                        ? 'Add trip'
-                        : 'Save changes',
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: _saving ||
+                        context.watch<TripProvider>().isSubmitting
+                    ? null
+                    : _save,
+                child: Text(
+                  _saving
+                      ? 'Saving...'
+                      : tripId == null
+                          ? 'Add trip'
+                          : 'Save changes',
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

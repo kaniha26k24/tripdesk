@@ -155,6 +155,35 @@ void main() {
     );
     await tester.pumpAndSettle();
   });
+
+  testWidgets('small phone keyboard and large font remain usable',
+      (tester) async {
+    final storage = FakeExpenseStorage()
+      ..loadResult = _loadedTrip();
+    final provider = TripProvider(storage: storage);
+    await provider.loadData();
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(320, 568),
+          viewInsets: EdgeInsets.only(bottom: 300),
+          textScaler: TextScaler.linear(2),
+        ),
+        child: ChangeNotifierProvider.value(
+          value: provider,
+          child: const MaterialApp(
+            home: ExpenseFormScreen(tripId: 'trip-1'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Add expense'), findsWidgets);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
 }
 
 StorageResult<StoredTripDeskData> _loadedTrip({

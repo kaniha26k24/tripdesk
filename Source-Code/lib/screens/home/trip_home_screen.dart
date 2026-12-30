@@ -48,111 +48,115 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Add trip'),
       ),
-      body: Consumer<TripProvider>(
-        builder: (context, provider, _) {
-          if (provider.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (provider.hasError) {
-            return _HomeError(
-              message: provider.errorMessage ??
-                  'Saved trips could not be loaded.',
-              onRetry: () => provider.loadData(),
-            );
-          }
-          final trips = List.of(provider.trips)
-            ..sort((a, b) => b.startDate.compareTo(a.startDate));
-          final query = _query.trim().toLowerCase();
-          final visibleTrips = query.isEmpty
-              ? trips
-              : trips.where((trip) {
-                  return trip.name.toLowerCase().contains(query) ||
-                      trip.origin.toLowerCase().contains(query) ||
-                      trip.destination.toLowerCase().contains(query);
-                }).toList();
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxWidth < 360;
-              final horizontal = compact
-                  ? AppSpacing.lg
-                  : AppSpacing.xxl;
-              return ListView(
-                padding: EdgeInsets.fromLTRB(
-                  horizontal,
-                  AppSpacing.xl,
-                  horizontal,
-                  AppSpacing.xxxl,
-                ),
-                children: [
-                  Text(
-                    'Your trips',
-                    style:
-                        Theme.of(context).textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    '${trips.length} saved trips',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  TextField(
-                    controller: _searchController,
-                    onChanged: (value) => setState(() => _query = value),
-                    decoration: InputDecoration(
-                      labelText: 'Search trips',
-                      hintText: 'Name, origin or destination',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _query.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Clear search',
-                              onPressed: _clearSearch,
-                              icon: const Icon(Icons.close),
-                            ),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  if (trips.isEmpty)
-                    const _EmptyTrips()
-                  else if (visibleTrips.isEmpty)
-                    _NoSearchResults(
-                      query: _query,
-                      onClear: _clearSearch,
-                    )
-                  else
-                    ...visibleTrips.map(
-                      (trip) => _TripCard(
-                        trip: trip,
-                        totalPaise: provider.tripTotalPaise(trip.id),
-                        compact: compact,
-                        provider: provider,
-                      ),
-                    ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.calculate_outlined),
-                      title: const Text('Rainwater calculator'),
-                      subtitle:
-                          const Text('Existing rainwater planning tool'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.calculator,
-                      ),
-                    ),
-                  ),
-                ],
+      body: SafeArea(
+        child: Consumer<TripProvider>(
+          builder: (context, provider, _) {
+            if (provider.isLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (provider.hasError) {
+              return _HomeError(
+                message: provider.errorMessage ??
+                    'Saved trips could not be loaded.',
+                onRetry: () => provider.loadData(),
               );
-            },
-          );
-        },
+            }
+            final trips = List.of(provider.trips)
+              ..sort((a, b) => b.startDate.compareTo(a.startDate));
+            final query = _query.trim().toLowerCase();
+            final visibleTrips = query.isEmpty
+                ? trips
+                : trips.where((trip) {
+                    return trip.name.toLowerCase().contains(query) ||
+                        trip.origin.toLowerCase().contains(query) ||
+                        trip.destination.toLowerCase().contains(query);
+                  }).toList();
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 360;
+                final horizontal =
+                    compact ? AppSpacing.lg : AppSpacing.xxl;
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontal,
+                    AppSpacing.xl,
+                    horizontal,
+                    AppSpacing.xxxl,
+                  ),
+                  children: [
+                    Text(
+                      'Your trips',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      '${trips.length} saved trips',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    TextField(
+                      controller: _searchController,
+                      onChanged: (value) =>
+                          setState(() => _query = value),
+                      decoration: InputDecoration(
+                        labelText: 'Search trips',
+                        hintText: 'Name, origin or destination',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _query.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear search',
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close),
+                              ),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    if (trips.isEmpty)
+                      const _EmptyTrips()
+                    else if (visibleTrips.isEmpty)
+                      _NoSearchResults(
+                        query: _query,
+                        onClear: _clearSearch,
+                      )
+                    else
+                      ...visibleTrips.map(
+                        (trip) => _TripCard(
+                          trip: trip,
+                          totalPaise:
+                              provider.tripTotalPaise(trip.id),
+                          compact: compact,
+                          provider: provider,
+                        ),
+                      ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.calculate_outlined),
+                        title: const Text('Rainwater calculator'),
+                        subtitle:
+                            const Text('Existing rainwater planning tool'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.calculator,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -185,22 +189,24 @@ class _TripCard extends StatelessWidget {
           arguments: TripDetailsRouteArgs(tripId: trip.id),
         ),
         child: Padding(
-          padding: EdgeInsets.all(compact ? AppSpacing.lg : AppSpacing.xl),
+          padding:
+              EdgeInsets.all(compact ? AppSpacing.lg : AppSpacing.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: Text(
-                      trip.name,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
+                  Text(
+                    trip.name,
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  const SizedBox(width: AppSpacing.sm),
                   Text(
                     total,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w800,
@@ -291,47 +297,6 @@ class _TripCard extends StatelessWidget {
       );
     }
   }
-
-}
-
-class _NoSearchResults extends StatelessWidget {
-  const _NoSearchResults({
-    required this.query,
-    required this.onClear,
-  });
-
-  final String query;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xxxl),
-        child: Column(
-          children: [
-            const Icon(Icons.search_off_outlined, size: 48),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'No trips found',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'No trip matches "$query".',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-            OutlinedButton.icon(
-              onPressed: onClear,
-              icon: const Icon(Icons.close),
-              label: const Text('Clear search'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _InfoChip extends StatelessWidget {
@@ -387,6 +352,46 @@ class _EmptyTrips extends StatelessWidget {
                   Navigator.pushNamed(context, AppRoutes.tripAdd),
               icon: const Icon(Icons.add),
               label: const Text('Add trip'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NoSearchResults extends StatelessWidget {
+  const _NoSearchResults({
+    required this.query,
+    required this.onClear,
+  });
+
+  final String query;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xxxl),
+        child: Column(
+          children: [
+            const Icon(Icons.search_off_outlined, size: 48),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'No trips found',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'No trip matches "$query".',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+            OutlinedButton.icon(
+              onPressed: onClear,
+              icon: const Icon(Icons.close),
+              label: const Text('Clear search'),
             ),
           ],
         ),

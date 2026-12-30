@@ -3,8 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../models/expense.dart';
 import '../../providers/trip_provider.dart';
-import '../invalid_route_screen.dart';
 import '../../utils/date_formatter.dart';
+import '../invalid_route_screen.dart';
 
 class ExpenseFormScreen extends StatefulWidget {
   const ExpenseFormScreen({
@@ -17,8 +17,7 @@ class ExpenseFormScreen extends StatefulWidget {
   final String? expenseId;
 
   @override
-  State<ExpenseFormScreen> createState() =>
-      _ExpenseFormScreenState();
+  State<ExpenseFormScreen> createState() => _ExpenseFormScreenState();
 }
 
 class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
@@ -41,8 +40,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     final expense = context.read<TripProvider>().expenses.where(
           (item) => item.id == expenseId,
         ).firstOrNull;
-    if (expense == null) return;
-    if (expense.tripId != widget.tripId) return;
+    if (expense == null || expense.tripId != widget.tripId) return;
     _existingExpense = expense;
     _category = expense.category;
     _amount.text = _formatPaiseInput(expense.amountPaise);
@@ -134,72 +132,70 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       appBar: AppBar(
         title: Text(expenseId == null ? 'Add expense' : 'Edit expense'),
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            DropdownButtonFormField<ExpenseCategory>(
-              initialValue: _category,
-              decoration: const InputDecoration(
-                labelText: 'Category',
-                border: OutlineInputBorder(),
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              DropdownButtonFormField<ExpenseCategory>(
+                initialValue: _category,
+                decoration: const InputDecoration(
+                  labelText: 'Category',
+                  border: OutlineInputBorder(),
+                ),
+                items: ExpenseCategory.values
+                    .map(
+                      (category) => DropdownMenuItem(
+                        value: category,
+                        child: Text(_categoryLabel(category)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) setState(() => _category = value);
+                },
               ),
-              items: ExpenseCategory.values
-                  .map(
-                    (category) => DropdownMenuItem(
-                      value: category,
-                      child: Text(_categoryLabel(category)),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) setState(() => _category = value);
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _amount,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Amount',
-                prefixText: '₹',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _amount,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'Amount',
+                  prefixText: '₹',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) => _amountError(value ?? ''),
               ),
-              validator: (value) {
-                return _amountError(value ?? '');
-              },
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.calendar_today),
-              label: Text(
-                DateFormatter.format(_date),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: _pickDate,
+                icon: const Icon(Icons.calendar_today),
+                label: Text(DateFormatter.format(_date)),
               ),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _note,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Note (optional)',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _note,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Note (optional)',
+                  border: OutlineInputBorder(),
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _saving || provider.isSubmitting ? null : _save,
-              child: Text(
-                _saving
-                    ? 'Saving...'
-                    : expenseId == null
-                        ? 'Add expense'
-                        : 'Save changes',
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: _saving || provider.isSubmitting ? null : _save,
+                child: Text(
+                  _saving
+                      ? 'Saving...'
+                      : expenseId == null
+                          ? 'Add expense'
+                          : 'Save changes',
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -45,7 +45,12 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
             provider.costPerKilometrePaise(widget.tripId);
         return Scaffold(
           appBar: AppBar(
-            title: Text(trip.name),
+            toolbarHeight: 96,
+            title: Text(
+              trip.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
             actions: [
               IconButton(
                 tooltip: 'Edit trip',
@@ -79,195 +84,205 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
             icon: const Icon(Icons.add),
             label: const Text('Add expense'),
           ),
-          body: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${trip.origin} → ${trip.destination}',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 20,
-                        runSpacing: 12,
-                        children: [
-                          _SummaryItem(
-                            label: 'Total expense',
-                            value: MoneyFormatter.fromPaise(totalPaise),
-                          ),
-                          _SummaryItem(
-                            label: 'Cost per km',
-                            value: costPerKm == null
-                                ? 'Unavailable'
-                                : '${MoneyFormatter.fromPaise(costPerKm.round())}/km',
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        '${trip.distanceKm.toStringAsFixed(1)} km • '
-                        '${DateFormatter.format(trip.startDate)}',
-                      ),
-                    ],
-              ),
-              ),
-              ),
-              const SizedBox(height: 20),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: const Text('All'),
-                    selected: _category == null,
-                    onSelected: (_) => setState(() => _category = null),
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${trip.origin} → ${trip.destination}',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 20,
+                          runSpacing: 12,
+                          children: [
+                            _SummaryItem(
+                              label: 'Total expense',
+                              value:
+                                  MoneyFormatter.fromPaise(totalPaise),
+                            ),
+                            _SummaryItem(
+                              label: 'Cost per km',
+                              value: costPerKm == null
+                                  ? 'Unavailable'
+                                  : '${MoneyFormatter.fromPaise(costPerKm.round())}/km',
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${trip.distanceKm.toStringAsFixed(1)} km • '
+                          '${DateFormatter.format(trip.startDate)}',
+                        ),
+                      ],
+                    ),
                   ),
-                  ...ExpenseCategory.values.map(
-                    (category) => ChoiceChip(
-                      label: Text(_categoryName(category)),
-                      selected: _category == category,
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('All'),
+                      selected: _category == null,
+                      materialTapTargetSize:
+                          MaterialTapTargetSize.padded,
                       onSelected: (_) =>
-                          setState(() => _category = category),
+                          setState(() => _category = null),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Expenses',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              if (allExpenses.isEmpty)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text('No expenses yet.'),
-                  ),
-                )
-              else if (expenses.isEmpty)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text(
-                      'No expenses in this category.',
-                    ),
-                  ),
-                )
-              else
-                for (final expense in expenses)
-                  Dismissible(
-                    key: ValueKey(expense.id),
-                    direction: DismissDirection.endToStart,
-                    background: Container(
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 20),
-                      color: Theme.of(context).colorScheme.error,
-                      child: Icon(
-                        Icons.delete_outline,
-                        color: Theme.of(context).colorScheme.onError,
+                    ...ExpenseCategory.values.map(
+                      (category) => ChoiceChip(
+                        label: Text(_categoryName(category)),
+                        selected: _category == category,
+                        materialTapTargetSize:
+                            MaterialTapTargetSize.padded,
+                        onSelected: (_) =>
+                            setState(() => _category = category),
                       ),
                     ),
-                    onDismissed: (_) async {
-                      final result = await provider.deleteExpense(
-                        expense.id,
-                        tripId: widget.tripId,
-                      );
-                      if (!context.mounted) return;
-                      if (result.isFailure) {
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Expenses',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                if (allExpenses.isEmpty)
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Text('No expenses yet.'),
+                    ),
+                  )
+                else if (expenses.isEmpty)
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Text('No expenses in this category.'),
+                    ),
+                  )
+                else
+                  for (final expense in expenses)
+                    Dismissible(
+                      key: ValueKey(expense.id),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20),
+                        color: Theme.of(context).colorScheme.error,
+                        child: Icon(
+                          Icons.delete_outline,
+                          color: Theme.of(context).colorScheme.onError,
+                        ),
+                      ),
+                      confirmDismiss: (_) async {
+                        final result = await provider.deleteExpense(
+                          expense.id,
+                          tripId: widget.tripId,
+                        );
+                        if (!context.mounted) return false;
+                        if (result.isFailure) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Could not delete expense: ${result.message}',
+                              ),
+                            ),
+                          );
+                          return false;
+                        }
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(
-                              'Could not delete expense: ${result.message}',
+                            content: const Text('Expense deleted'),
+                            action: SnackBarAction(
+                              label: 'Undo',
+                              onPressed: () async {
+                                final undoResult =
+                                    await provider.undoDeleteExpense();
+                                if (!context.mounted) return;
+                                if (undoResult.isFailure) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Undo failed: ${undoResult.message}',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
                             ),
                           ),
                         );
-                        return;
-                      }
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text('Expense deleted'),
-                          action: SnackBarAction(
-                            label: 'Undo',
-                            onPressed: () async {
-                              final undoResult =
-                                  await provider.undoDeleteExpense();
-                              if (!context.mounted) return;
-                              if (undoResult.isFailure) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      'Undo failed: ${undoResult.message}',
-                                    ),
+                        return true;
+                      },
+                      child: Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: ListTile(
+                          leading:
+                              Icon(_categoryIcon(expense.category)),
+                          title: Text(
+                            MoneyFormatter.fromPaise(expense.amountPaise),
+                          ),
+                          subtitle: Text(
+                            '${expense.category.name} • '
+                            '${DateFormatter.format(expense.date)}',
+                          ),
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.expenseEdit,
+                            arguments: ExpenseEditRouteArgs(
+                              tripId: widget.tripId,
+                              expenseId: expense.id,
+                            ),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Edit expense',
+                                onPressed: () => Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.expenseEdit,
+                                  arguments: ExpenseEditRouteArgs(
+                                    tripId: widget.tripId,
+                                    expenseId: expense.id,
                                   ),
-                                );
-                              }
-                            },
-                          ),
-                        ),
-                      );
-                    },
-                    child: Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: ListTile(
-                      leading: Icon(_categoryIcon(expense.category)),
-                      title:
-                          Text(MoneyFormatter.fromPaise(expense.amountPaise)),
-                      subtitle: Text(
-                        '${expense.category.name} • '
-                        '${DateFormatter.format(expense.date)}',
-                      ),
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.expenseEdit,
-                        arguments: ExpenseEditRouteArgs(
-                          tripId: widget.tripId,
-                          expenseId: expense.id,
-                        ),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: 'Edit expense',
-                            onPressed: () => Navigator.pushNamed(
-                              context,
-                              AppRoutes.expenseEdit,
-                              arguments: ExpenseEditRouteArgs(
-                                tripId: widget.tripId,
-                                expenseId: expense.id,
+                                ),
+                                icon: const Icon(Icons.edit_outlined),
                               ),
-                            ),
-                            icon: const Icon(Icons.edit_outlined),
+                              IconButton(
+                                tooltip: 'Delete expense',
+                                onPressed: () => _deleteExpense(
+                                  context,
+                                  provider,
+                                  expense.id,
+                                  expense.amountPaise,
+                                ),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
                           ),
-                          IconButton(
-                            tooltip: 'Delete expense',
-                            onPressed: () => _deleteExpense(
-                              context,
-                              provider,
-                              expense.id,
-                              expense.amountPaise,
-                            ),
-                            icon: const Icon(Icons.delete_outline),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  ),
-              const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: () => _deleteTrip(context, provider, trip.name),
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Delete trip and expenses'),
-              ),
-            ],
+                const SizedBox(height: 20),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _deleteTrip(context, provider, trip.name),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Delete trip and expenses'),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -283,9 +298,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Delete trip?'),
-        content: Text(
-          'Delete "$name" and all of its expenses?',
-        ),
+        content: Text('Delete "$name" and all of its expenses?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -347,7 +360,6 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
       );
       return;
     }
-    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text('Expense deleted'),
