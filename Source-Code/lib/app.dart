@@ -3,12 +3,15 @@ import 'package:provider/provider.dart';
 
 import 'models/calculation.dart';
 import 'providers/trip_provider.dart';
+import 'routes/app_routes.dart';
 import 'screens/calculator_screen.dart';
-import 'screens/dashboard_screen.dart';
+import 'screens/home/trip_home_screen.dart';
 import 'screens/guide_screen.dart';
 import 'screens/history_screen.dart';
 import 'services/history_service.dart';
 import 'theme/app_theme.dart';
+
+final tripdeskNavigatorKey = GlobalKey<NavigatorState>();
 
 class TripdeskApp extends StatelessWidget {
   const TripdeskApp({super.key});
@@ -16,12 +19,18 @@ class TripdeskApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: tripdeskNavigatorKey,
       title: 'tripdesk',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
       home: const TripdeskStartupGate(),
+      onGenerateRoute: (settings) {
+        final provider =
+            tripdeskNavigatorKey.currentContext?.read<TripProvider>();
+        return AppRoutes.onGenerateRoute(settings, provider);
+      },
     );
   }
 }
@@ -182,10 +191,7 @@ class _TripdeskMainContentState extends State<TripdeskMainContent> {
   @override
   Widget build(BuildContext context) {
     final destinations = <Widget>[
-      DashboardScreen(
-        calculationCount: _history.length,
-        onCalculate: () => setState(() => _selectedIndex = 1),
-      ),
+      const TripHomeScreen(),
       CalculatorScreen(onSave: _saveCalculation),
       HistoryScreen(calculations: _history, onClear: _clearHistory),
       const GuideScreen(),

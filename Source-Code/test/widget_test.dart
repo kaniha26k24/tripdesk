@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tripdesk/app.dart';
 import 'package:tripdesk/main.dart';
 import 'package:tripdesk/providers/trip_provider.dart';
+import 'package:tripdesk/routes/app_routes.dart';
 import 'package:tripdesk/services/storage_result.dart';
 import 'package:tripdesk/services/storage_service.dart';
 
@@ -71,6 +72,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('tripdesk'), findsOneWidget);
     expect(find.text('Trip data could not be loaded'), findsNothing);
+  });
+
+  testWidgets('Deleted trip route shows unavailable screen', (tester) async {
+    final provider = TripProvider(storage: FakeStartupStorage());
+    final route = AppRoutes.onGenerateRoute(
+      const RouteSettings(
+        name: AppRoutes.tripDetails,
+        arguments: TripDetailsRouteArgs(tripId: 'deleted-trip'),
+      ),
+      provider,
+    );
+    expect(route, isNotNull);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) =>
+              (route as MaterialPageRoute<dynamic>).builder(context),
+        ),
+      ),
+    );
+    expect(find.text('This trip no longer exists.'), findsOneWidget);
+    expect(find.text('Go to Home'), findsOneWidget);
   });
 }
 
