@@ -163,4 +163,42 @@ void main() {
     expect(migrated.isFailure, isTrue);
     expect(migrated.message, contains('newer'));
   });
+
+  test('negative scheme version returns failure', () async {
+    SharedPreferences.setMockInitialValues({
+      versionKey: '-1',
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final service = StorageService(preferences: preferences);
+
+    final migrated = await service.migrateScheme();
+
+    expect(migrated.isFailure, isTrue);
+    expect(migrated.message, contains('invalid'));
+  });
+
+  test('loadAll returns partial recoverable expenses when trips fail', () async {
+    SharedPreferences.setMockInitialValues({
+      tripsKey: '{broken json',
+      expensesKey: jsonEncode([
+        Expense(
+          id: 'expense-1',
+          tripId: 'trip-1',
+          category: ExpenseCategory.toll,
+          amountPaise: 5000,
+          date: DateTime.utc(2026),
+        ).toJson(),
+      ]),
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final service = StorageService(preferences: preferences);
+
+    final loaded = await service.loadAll();
+
+    expect(loaded.isPartial, isTrue);
+    expect(loaded.data!.trips, isEmpty);
+    expect(loaded.data!.expenses, hasLength(1));
+    expect(loaded.data!.expenses.first.id, 'expense-1');
+    expect(loaded.corruptRawPreserved, isTrue);
+  });
 }

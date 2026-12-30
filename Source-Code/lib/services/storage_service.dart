@@ -44,7 +44,7 @@ class StorageService {
   Future<StorageResult<StoredTripDeskData>> loadAll() async {
     final trips = await loadTrips();
     final expenses = await loadExpenses();
-    if (trips.isFailure || expenses.isFailure) {
+    if (trips.isFailure && expenses.isFailure) {
       return StorageResult(
         status: StorageStatus.failure,
         message: [
@@ -55,11 +55,17 @@ class StorageService {
             trips.corruptRawPreserved || expenses.corruptRawPreserved,
       );
     }
-    final partial = trips.isPartial || expenses.isPartial;
+    final partial = trips.isPartial ||
+        expenses.isPartial ||
+        trips.isFailure ||
+        expenses.isFailure;
     return StorageResult(
       status: partial ? StorageStatus.partial : StorageStatus.success,
       message: partial
-          ? [if (trips.isPartial) trips.message, if (expenses.isPartial) expenses.message].join(' ')
+          ? [
+              if (trips.isPartial || trips.isFailure) trips.message,
+              if (expenses.isPartial || expenses.isFailure) expenses.message,
+            ].join(' ')
           : 'Data loaded successfully.',
       data: StoredTripDeskData(
         trips: trips.data ?? <Trip>[],
@@ -153,6 +159,12 @@ class StorageService {
       );
     }
     final version = versionResult.data ?? 0;
+    if (version < 0) {
+      return StorageResult(
+        status: StorageStatus.failure,
+        message: 'Storage scheme version $version is invalid.',
+      );
+    }
     if (version == schemeVersion) {
       return const StorageResult(
         status: StorageStatus.success,
