@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals
+
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,10 +9,7 @@ import '../models/trip.dart';
 import 'storage_result.dart';
 
 class StoredTripDeskData {
-  const StoredTripDeskData({
-    required this.trips,
-    required this.expenses,
-  });
+  const StoredTripDeskData({required this.trips, required this.expenses});
 
   final List<Trip> trips;
   final List<Expense> expenses;
@@ -21,126 +20,93 @@ class StorageService {
       : _preferences = preferences;
 
   static const int schemeVersion = 1;
-  static const String _schemeVersionKey =
-      'tripdesk_storage_scheme_version';
+  static const String _versionKey = 'tripdesk_storage_scheme_version';
   static const String _tripsKey = 'tripdesk_trips_json';
   static const String _expensesKey = 'tripdesk_expenses_json';
   static int _backupCounter = 0;
 
   SharedPreferences? _preferences;
 
-  Future<SharedPreferences> _prefs() async {
-    return _preferences ??= await SharedPreferences.getInstance();
-  }
+  Future<SharedPreferences> _prefs() async =>
+      _preferences ??= await SharedPreferences.getInstance();
 
-  Future<StorageResult<List<Trip>>> loadTrips() async {
-    return _loadList<Trip>(
-      key: _tripsKey,
-      parseItem: Trip.fromJson,
-      isValidItem: _isValidTripJson,
-      itemName: 'trip',
-    );
-  }
+  Future<StorageResult<List<Trip>>> loadTrips() =>
+      _loadList<Trip>(_tripsKey, Trip.fromJson, _validTrip, 'trip');
 
-  Future<StorageResult<List<Expense>>> loadExpenses() async {
-    return _loadList<Expense>(
-      key: _expensesKey,
-      parseItem: Expense.fromJson,
-      isValidItem: _isValidExpenseJson,
-      itemName: 'expense',
-    );
-  }
+  Future<StorageResult<List<Expense>>> loadExpenses() =>
+      _loadList<Expense>(
+        _expensesKey,
+        Expense.fromJson,
+        _validExpense,
+        'expense',
+      );
 
   Future<StorageResult<StoredTripDeskData>> loadAll() async {
-    final tripsResult = await loadTrips();
-    final expensesResult = await loadExpenses();
-
-    if (tripsResult.isFailure || expensesResult.isFailure) {
-      final messages = [
-        if (tripsResult.isFailure) tripsResult.message,
-        if (expensesResult.isFailure) expensesResult.message,
-      ];
+    final trips = await loadTrips();
+    final expenses = await loadExpenses();
+    if (trips.isFailure || expenses.isFailure) {
       return StorageResult(
         status: StorageStatus.failure,
-        message: messages.join(' '),
+        message: [
+          if (trips.isFailure) trips.message,
+          if (expenses.isFailure) expenses.message,
+        ].join(' '),
         corruptRawPreserved:
-            tripsResult.corruptRawPreserved ||
-            expensesResult.corruptRawPreserved,
+            trips.corruptRawPreserved || expenses.corruptRawPreserved,
       );
     }
-
-    final trips = tripsResult.data ?? <Trip>[];
-    final expenses = expensesResult.data ?? <Expense>[];
-    final partial =
-        tripsResult.isPartial || expensesResult.isPartial;
-    final messages = [
-      if (tripsResult.isPartial) tripsResult.message,
-      if (expensesResult.isPartial) expensesResult.message,
-    ];
+    final partial = trips.isPartial || expenses.isPartial;
     return StorageResult(
       status: partial ? StorageStatus.partial : StorageStatus.success,
-      message: partial ? messages.join(' ') : 'Data loaded successfully.',
-      data: StoredTripDeskData(trips: trips, expenses: expenses),
+      message: partial
+          ? [if (trips.isPartial) trips.message, if (expenses.isPartial) expenses.message].join(' ')
+          : 'Data loaded successfully.',
+      data: StoredTripDeskData(
+        trips: trips.data ?? <Trip>[],
+        expenses: expenses.data ?? <Expense>[],
+      ),
       corruptRawPreserved:
-          tripsResult.corruptRawPreserved ||
-          expensesResult.corruptRawPreserved,
+          trips.corruptRawPreserved || expenses.corruptRawPreserved,
       migrationNeeded:
-          tripsResult.migrationNeeded ||
-          expensesResult.migrationNeeded,
+          trips.migrationNeeded || expenses.migrationNeeded,
     );
   }
 
-  Future<StorageResult<void>> saveTrips(List<Trip> trips) async {
-    return _saveList(
-      key: _tripsKey,
-      values: trips,
-      itemName: 'trip',
-      isValidItem: _isValidTripJson,
-    );
-  }
+  Future<StorageResult<void>> saveTrips(List<Trip> trips) =>
+      _saveList(_tripsKey, trips, _validTrip, 'trip');
 
-  Future<StorageResult<void>> saveExpenses(List<Expense> expenses) async {
-    return _saveList(
-      key: _expensesKey,
-      values: expenses,
-      itemName: 'expense',
-      isValidItem: _isValidExpenseJson,
-    );
-  }
+  Future<StorageResult<void>> saveExpenses(List<Expense> expenses) =>
+      _saveList(_expensesKey, expenses, _validExpense, 'expense');
 
   Future<StorageResult<void>> saveAll(
     List<Trip> trips,
     List<Expense> expenses,
   ) async {
-    final tripsResult = await saveTrips(trips);
-    if (tripsResult.isFailure) return tripsResult;
-
-    final expensesResult = await saveExpenses(expenses);
-    if (expensesResult.isFailure) {
+    final tripResult = await saveTrips(trips);
+    if (tripResult.isFailure) return tripResult;
+    final expenseResult = await saveExpenses(expenses);
+    if (expenseResult.isFailure) {
       return StorageResult(
         status: StorageStatus.failure,
-        message:
-            'Trips were saved, but expenses failed: ${expensesResult.message}',
-        corruptRawPreserved: expensesResult.corruptRawPreserved,
+        message: 'Trips saved, but expenses failed: ${expenseResult.message}',
+        corruptRawPreserved: expenseResult.corruptRawPreserved,
       );
     }
-
-    final preserved =
-        tripsResult.corruptRawPreserved ||
-        expensesResult.corruptRawPreserved;
     return StorageResult(
       status: StorageStatus.success,
-      message: preserved
-          ? 'All data saved. Corrupt raw data was preserved in backup keys.'
+      message: tripResult.corruptRawPreserved ||
+              expenseResult.corruptRawPreserved
+          ? 'All data saved. Corrupt raw data was preserved.'
           : 'All data saved successfully.',
-      corruptRawPreserved: preserved,
+      corruptRawPreserved: tripResult.corruptRawPreserved ||
+          expenseResult.corruptRawPreserved,
     );
   }
 
   Future<StorageResult<int>> loadSchemeVersion() async {
     try {
       final preferences = await _prefs();
-      final raw = preferences.getString(_schemeVersionKey);
+      final raw = preferences.getString(_versionKey);
       if (raw == null || raw.trim().isEmpty) {
         return const StorageResult(
           status: StorageStatus.success,
@@ -152,36 +118,41 @@ class StorageService {
       final version = int.tryParse(raw);
       if (version == null) {
         final backup = await _preserveRaw(
-          key: _schemeVersionKey,
-          raw: raw,
-          reason: 'Malformed storage scheme version.',
+          _versionKey,
+          raw,
+          'Malformed storage scheme version.',
         );
         return StorageResult(
           status: StorageStatus.failure,
           message: backup
-              ? 'Storage scheme version is malformed. Raw value was preserved.'
-              : 'Storage scheme version is malformed and backup failed.',
+              ? 'Scheme version malformed. Raw value preserved.'
+              : 'Scheme version malformed and backup failed.',
           corruptRawPreserved: backup,
         );
       }
       return StorageResult(
         status: StorageStatus.success,
-        message: 'Storage scheme version loaded.',
+        message: 'Scheme version loaded.',
         data: version,
       );
     } on Exception catch (error) {
       return StorageResult(
         status: StorageStatus.failure,
-        message: 'Unable to read storage scheme version: $error',
+        message: 'Unable to read scheme version: $error',
       );
     }
   }
 
   Future<StorageResult<void>> migrateScheme() async {
     final versionResult = await loadSchemeVersion();
-    if (versionResult.isFailure) return versionResult;
+    if (versionResult.isFailure) {
+      return StorageResult(
+        status: StorageStatus.failure,
+        message: versionResult.message,
+        corruptRawPreserved: versionResult.corruptRawPreserved,
+      );
+    }
     final version = versionResult.data ?? 0;
-
     if (version == schemeVersion) {
       return const StorageResult(
         status: StorageStatus.success,
@@ -192,117 +163,90 @@ class StorageService {
       return StorageResult(
         status: StorageStatus.failure,
         message:
-            'Storage scheme $version is newer than supported scheme $schemeVersion.',
+            'Scheme $version is newer than supported scheme $schemeVersion.',
       );
     }
-
     try {
       final preferences = await _prefs();
       final tripsRaw = preferences.getString(_tripsKey);
       final expensesRaw = preferences.getString(_expensesKey);
-      final hasTrips = tripsRaw != null && tripsRaw.trim().isNotEmpty;
-      final hasExpenses =
-          expensesRaw != null && expensesRaw.trim().isNotEmpty;
-
-      if (hasTrips) {
-        final validation = _validateRawList(
-          raw: tripsRaw,
-          isValidItem: _isValidTripJson,
-          itemName: 'trip',
+      if (!_validLegacyRaw(tripsRaw, _validTrip)) {
+        final backup = await _preserveRaw(
+          _tripsKey,
+          tripsRaw ?? '',
+          'Legacy trip data failed migration validation.',
         );
-        if (!validation.isValid) {
-          final backup = await _preserveRaw(
-            key: _tripsKey,
-            raw: tripsRaw,
-            reason: 'Legacy trip data failed migration validation.',
-          );
-          return StorageResult(
-            status: StorageStatus.failure,
-            message: backup
-                ? 'Legacy trip data is corrupt. Raw data was preserved.'
-                : 'Legacy trip data is corrupt and backup failed.',
-            corruptRawPreserved: backup,
-          );
-        }
-      }
-
-      if (hasExpenses) {
-        final validation = _validateRawList(
-          raw: expensesRaw,
-          isValidItem: _isValidExpenseJson,
-          itemName: 'expense',
-        );
-        if (!validation.isValid) {
-          final backup = await _preserveRaw(
-            key: _expensesKey,
-            raw: expensesRaw,
-            reason: 'Legacy expense data failed migration validation.',
-          );
-          return StorageResult(
-            status: StorageStatus.failure,
-            message: backup
-                ? 'Legacy expense data is corrupt. Raw data was preserved.'
-                : 'Legacy expense data is corrupt and backup failed.',
-            corruptRawPreserved: backup,
-          );
-        }
-      }
-
-      final written =
-          await preferences.setString(_schemeVersionKey, '$schemeVersion');
-      if (!written) {
-        return const StorageResult(
+        return StorageResult(
           status: StorageStatus.failure,
-          message: 'Unable to write storage scheme version.',
+          message: backup
+              ? 'Legacy trip data corrupt. Raw data preserved.'
+              : 'Legacy trip data corrupt and backup failed.',
+          corruptRawPreserved: backup,
         );
       }
-      return const StorageResult(
-        status: StorageStatus.success,
-        message: 'Storage scheme migrated to version 1.',
-      );
+      if (!_validLegacyRaw(expensesRaw, _validExpense)) {
+        final backup = await _preserveRaw(
+          _expensesKey,
+          expensesRaw ?? '',
+          'Legacy expense data failed migration validation.',
+        );
+        return StorageResult(
+          status: StorageStatus.failure,
+          message: backup
+              ? 'Legacy expense data corrupt. Raw data preserved.'
+              : 'Legacy expense data corrupt and backup failed.',
+          corruptRawPreserved: backup,
+        );
+      }
+      final written =
+          await preferences.setString(_versionKey, '$schemeVersion');
+      return written
+          ? const StorageResult(
+              status: StorageStatus.success,
+              message: 'Storage scheme migrated to version 1.',
+            )
+          : const StorageResult(
+              status: StorageStatus.failure,
+              message: 'Unable to write storage scheme version.',
+            );
     } on Exception catch (error) {
       return StorageResult(
         status: StorageStatus.failure,
-+        message: 'Unable to migrate storage scheme: $error',
+        message: 'Unable to migrate storage scheme: $error',
       );
     }
   }
 
-  Future<StorageResult<List<T>>> _loadList<T>({
-    required String key,
-    required T Function(Map<String, Object?>) parseItem,
-    required bool Function(Map<String, Object?>) isValidItem,
-    required String itemName,
-  }) async {
+  Future<StorageResult<List<T>>> _loadList<T>(
+    String key,
+    T Function(Map<String, Object?>) parse,
+    bool Function(Map<String, Object?>) valid,
+    String name,
+  ) async {
     try {
       final preferences = await _prefs();
       final raw = preferences.getString(key);
       if (raw == null || raw.trim().isEmpty) {
         return StorageResult(
           status: StorageStatus.success,
-          message: 'No $itemName data was stored.',
+          message: 'No $name data stored.',
           data: <T>[],
           migrationNeeded: await _migrationNeeded(),
         );
       }
-
       final decoded = jsonDecode(raw);
       if (decoded is! List) {
-        final backup = await _preserveRaw(
-          key: key,
-          raw: raw,
-          reason: 'Stored $itemName data is not a JSON list.',
-        );
+        final backup =
+            await _preserveRaw(key, raw, 'Stored $name data is not a list.');
         return StorageResult(
           status: StorageStatus.failure,
           message: backup
-              ? 'Stored $itemName data is malformed. Raw data was preserved.'
-              : 'Stored $itemName data is malformed and backup failed.',
+              ? 'Stored $name data malformed. Raw data preserved.'
+              : 'Stored $name data malformed and backup failed.',
           corruptRawPreserved: backup,
           migrationNeeded: await _migrationNeeded(),
         );
       }
-
       final validItems = <T>[];
       final corruptItems = <Object?>[];
       for (final item in decoded) {
@@ -310,182 +254,170 @@ class StorageService {
           corruptItems.add(item);
           continue;
         }
-        final map = Map<String, Object?>.from(item);
-        if (!isValidItem(map)) {
+        final map = _map(item);
+        if (map == null || !valid(map)) {
           corruptItems.add(item);
           continue;
         }
-        validItems.add(parseItem(map));
+        validItems.add(parse(map));
       }
-
       if (corruptItems.isNotEmpty) {
         final backup = await _preserveRaw(
-          key: key,
-          raw: raw,
-          reason: 'Stored $itemName list contains malformed items.',
+          key,
+          raw,
+          'Stored $name list contains malformed items.',
         );
         return StorageResult(
           status: StorageStatus.partial,
           message:
-              'Loaded ${validItems.length} valid $itemName items. '
-              '${corruptItems.length} malformed items were preserved.',
+              'Loaded ${validItems.length} valid $name items. '
+              '${corruptItems.length} malformed items preserved.',
           data: validItems,
           corruptRawPreserved: backup,
           migrationNeeded: await _migrationNeeded(),
         );
       }
-
       return StorageResult(
         status: StorageStatus.success,
-        message: 'Loaded ${validItems.length} $itemName items.',
+        message: 'Loaded ${validItems.length} $name items.',
         data: validItems,
         migrationNeeded: await _migrationNeeded(),
       );
     } on FormatException catch (error) {
-      final raw = _readRaw(key);
+      final raw = await _readRaw(key);
+      if (raw == null) {
+        return StorageResult(
+          status: StorageStatus.failure,
+          message:
+              'Stored $name JSON malformed. Raw data could not be re-read for backup.',
+          migrationNeeded: await _migrationNeeded(),
+        );
+      }
       final backup = await _preserveRaw(
-        key: key,
-        raw: await raw ?? '',
-        reason: 'Malformed JSON: $error',
+        key,
+        raw,
+        'Malformed JSON: $error',
       );
       return StorageResult(
         status: StorageStatus.failure,
         message: backup
-            ? 'Stored $itemName JSON is malformed. Raw data was preserved.'
-            : 'Stored $itemName JSON is malformed and backup failed.',
+            ? 'Stored $name JSON malformed. Raw data preserved.'
+            : 'Stored $name JSON malformed and backup failed.',
         corruptRawPreserved: backup,
         migrationNeeded: await _migrationNeeded(),
       );
     } on Exception catch (error) {
       return StorageResult(
         status: StorageStatus.failure,
-        message: 'Unable to read $itemName data: $error',
+        message: 'Unable to read $name data: $error',
         migrationNeeded: await _migrationNeeded(),
       );
     }
   }
 
-  Future<StorageResult<void>> _saveList<T>({
-    required String key,
-    required List<T> values,
-    required String itemName,
-    required bool Function(Map<String, Object?>) isValidItem,
-  }) async {
+  Future<StorageResult<void>> _saveList<T>(
+    String key,
+    List<T> values,
+    bool Function(Map<String, Object?>) valid,
+    String name,
+  ) async {
     try {
       final preferences = await _prefs();
       final existingRaw = preferences.getString(key);
-      final preserveResult =
-          await _preserveExistingCorruptRaw(
-        key: key,
-        raw: existingRaw,
-        isValidItem: isValidItem,
-        itemName: itemName,
+      final existing = await _preserveExisting(
+        key,
+        existingRaw,
+        valid,
+        name,
       );
-      if (!preserveResult.isSuccess) return preserveResult;
-
-      final encoded = jsonEncode(
-        values.map((value) {
-          if (value is Trip) return value.toJson();
-          if (value is Expense) return value.toJson();
-          throw StateError('Unsupported storage value type.');
-        }).toList(),
-      );
-      final written = await preferences.setString(key, encoded);
-      if (!written) {
+      if (existing.isFailure) return existing;
+      final encoded = jsonEncode(values.map((value) {
+        if (value is Trip) return value.toJson();
+        if (value is Expense) return value.toJson();
+        throw StateError('Unsupported storage value type.');
+      }).toList());
+      if (!await preferences.setString(key, encoded)) {
         return StorageResult(
           status: StorageStatus.failure,
-          message: 'Unable to write $itemName data.',
-          corruptRawPreserved: preserveResult.corruptRawPreserved,
+          message: 'Unable to write $name data.',
+          corruptRawPreserved: existing.corruptRawPreserved,
         );
       }
-      final versionWritten =
-          await preferences.setString(_schemeVersionKey, '$schemeVersion');
-      if (!versionWritten) {
+      if (!await preferences.setString(_versionKey, '$schemeVersion')) {
         return StorageResult(
           status: StorageStatus.failure,
-          message:
-              '$itemName data was written, but storage scheme version failed.',
-          corruptRawPreserved: preserveResult.corruptRawPreserved,
+          message: '$name data written, but scheme version failed.',
+          corruptRawPreserved: existing.corruptRawPreserved,
         );
       }
       return StorageResult(
         status: StorageStatus.success,
-        message: preserveResult.corruptRawPreserved
-            ? '$itemName data saved. Corrupt raw data was preserved.'
-            : '$itemName data saved successfully.',
-        corruptRawPreserved: preserveResult.corruptRawPreserved,
+        message: existing.corruptRawPreserved
+            ? '$name data saved. Corrupt raw data preserved.'
+            : '$name data saved successfully.',
+        corruptRawPreserved: existing.corruptRawPreserved,
       );
     } on Exception catch (error) {
       return StorageResult(
         status: StorageStatus.failure,
-        message: 'Unable to write $itemName data: $error',
+        message: 'Unable to write $name data: $error',
       );
     }
   }
 
-  Future<StorageResult<void>> _preserveExistingCorruptRaw({
-    required String key,
-    required String? raw,
-    required bool Function(Map<String, Object?>) isValidItem,
-    required String itemName,
-  }) async {
+  Future<StorageResult<void>> _preserveExisting(
+    String key,
+    String? raw,
+    bool Function(Map<String, Object?>) valid,
+    String name,
+  ) async {
     if (raw == null || raw.trim().isEmpty) {
       return const StorageResult(
         status: StorageStatus.success,
         message: 'No existing raw data.',
       );
     }
-    final validation = _validateRawList(
-      raw: raw,
-      isValidItem: isValidItem,
-      itemName: itemName,
-    );
-    if (validation.isValid) {
+    if (_validLegacyRaw(raw, valid)) {
       return const StorageResult(
         status: StorageStatus.success,
-        message: 'Existing raw data is valid.',
+        message: 'Existing raw data valid.',
       );
     }
     final backup = await _preserveRaw(
-      key: key,
-      raw: raw,
-      reason: 'Existing corrupt $itemName data was replaced by a new save.',
+      key,
+      raw,
+      'Existing corrupt $name data replaced by a new save.',
     );
-    if (!backup) {
-      return StorageResult(
-        status: StorageStatus.failure,
-        message:
-            'Existing corrupt $itemName data could not be preserved. Save aborted.',
-      );
-    }
-    return StorageResult(
-      status: StorageStatus.success,
-      message: 'Existing corrupt raw data was preserved.',
-      corruptRawPreserved: true,
-    );
+    return backup
+        ? const StorageResult(
+            status: StorageStatus.success,
+            message: 'Existing corrupt raw data preserved.',
+            corruptRawPreserved: true,
+          )
+        : StorageResult(
+            status: StorageStatus.failure,
+            message:
+                'Existing corrupt $name data could not be preserved. Save aborted.',
+          );
   }
 
-  Future<bool> _preserveRaw({
-    required String key,
-    required String raw,
-    required String reason,
-  }) async {
+  Future<bool> _preserveRaw(String key, String raw, String reason) async {
     try {
       final preferences = await _prefs();
       _backupCounter = (_backupCounter + 1) & 0xffff;
       final timestamp =
           DateTime.now().toUtc().microsecondsSinceEpoch.toRadixString(16);
-      final counter =
-          _backupCounter.toRadixString(16).padLeft(4, '0');
-      final backupKey =
-          'tripdesk_corrupt_${key}_${timestamp}_$counter';
-      final payload = jsonEncode({
-        'reason': reason,
-        'sourceKey': key,
-        'preservedAt': DateTime.now().toUtc().toIso8601String(),
-        'raw': raw,
-      });
-      return preferences.setString(backupKey, payload);
+      final counter = _backupCounter.toRadixString(16).padLeft(4, '0');
+      final backupKey = 'tripdesk_corrupt_${key}_${timestamp}_$counter';
+      return await preferences.setString(
+        backupKey,
+        jsonEncode({
+          'reason': reason,
+          'sourceKey': key,
+          'preservedAt': DateTime.now().toUtc().toIso8601String(),
+          'raw': raw,
+        }),
+      );
     } on Exception {
       return false;
     }
@@ -497,86 +429,80 @@ class StorageService {
       return preferences.getString(key);
     } on Exception {
       return null;
-+    }
-  }
-
-  Future<bool> _migrationNeeded() async {
-    final result = await loadSchemeVersion();
-    return result.migrationNeeded;
-  }
-
-  _RawValidation _validateRawList({
-    required String raw,
-    required bool Function(Map<String, Object?>) isValidItem,
-    required String itemName,
-  }) {
-    if (raw.trim().isEmpty) {
-      return const _RawValidation(isValid: true);
     }
+  }
+
+  Future<bool> _migrationNeeded() async =>
+      (await loadSchemeVersion()).migrationNeeded;
+
+  bool _validLegacyRaw(
+    String? raw,
+    bool Function(Map<String, Object?>) valid,
+  ) {
+    if (raw == null || raw.trim().isEmpty) return true;
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! List) {
-        return const _RawValidation(isValid: false);
-      }
+      if (decoded is! List) return false;
       for (final item in decoded) {
-        if (item is! Map) return const _RawValidation(isValid: false);
-        final map = Map<String, Object?>.from(item);
-        if (!isValidItem(map)) return const _RawValidation(isValid: false);
+        if (item is! Map) return false;
+        final map = _map(item);
+        if (map == null || !valid(map)) return false;
       }
-      return const _RawValidation(isValid: true);
+      return true;
     } on FormatException {
-      return const _RawValidation(isValid: false);
+      return false;
+    }
+  }
+
+  Map<String, Object?>? _map(Map item) {
+    try {
+      return Map<String, Object?>.from(item);
+    } on TypeError {
+      return null;
     }
   }
 }
 
-class _RawValidation {
-  const _RawValidation({required this.isValid});
-
-  final bool isValid;
-}
-
-bool _isValidTripJson(Map<String, Object?> json) {
-  final id = json['id'];
-  final name = json['name'];
-  final origin = json['origin'];
-  final destination = json['destination'];
-  final startDate = json['startDate'];
-  final distanceKm = json['distanceKm'];
-  if (id is! String || id.trim().isEmpty) return false;
-  if (name is! String || name.trim().isEmpty) return false;
-  if (origin is! String || origin.trim().isEmpty) return false;
-  if (destination is! String || destination.trim().isEmpty) return false;
-  if (startDate is! String) return false;
+bool _validTrip(Map<String, Object?> json) {
+  if (json['id'] is! String || (json['id'] as String).trim().isEmpty) {
+    return false;
+  }
+  for (final key in ['name', 'origin', 'destination']) {
+    if (json[key] is! String || (json[key] as String).trim().isEmpty) {
+      return false;
+    }
+  }
+  if (json['startDate'] is! String) return false;
   try {
-    DateTime.parse(startDate);
+    DateTime.parse(json['startDate'] as String);
   } on FormatException {
     return false;
   }
-  if (distanceKm is! num || !distanceKm.isFinite) return false;
-  return true;
+  final distance = json['distanceKm'];
+  return distance is num && distance.isFinite;
 }
 
-bool _isValidExpenseJson(Map<String, Object?> json) {
-  final id = json['id'];
-  final tripId = json['tripId'];
+bool _validExpense(Map<String, Object?> json) {
+  if (json['id'] is! String || (json['id'] as String).trim().isEmpty) {
+    return false;
+  }
+  if (json['tripId'] is! String ||
+      (json['tripId'] as String).trim().isEmpty) {
+    return false;
+  }
   final category = json['category'];
-  final amountPaise = json['amountPaise'];
-  final date = json['date'];
-  final note = json['note'];
-  if (id is! String || id.trim().isEmpty) return false;
-  if (tripId is! String || tripId.trim().isEmpty) return false;
   if (category is! String ||
       !ExpenseCategory.values.any((value) => value.name == category)) {
     return false;
   }
-  if (amountPaise is! int || amountPaise < 0) return false;
-  if (date is! String) return false;
+  final amount = json['amountPaise'];
+  if (amount is! int || amount < 0) return false;
+  if (json['date'] is! String) return false;
   try {
-    DateTime.parse(date);
+    DateTime.parse(json['date'] as String);
   } on FormatException {
     return false;
   }
-  if (note != null && note is! String) return false;
-  return true;
+  final note = json['note'];
+  return note == null || note is String;
 }
