@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import 'models/calculation.dart';
+import 'providers/trip_provider.dart';
 import 'screens/calculator_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/guide_screen.dart';
@@ -8,15 +10,149 @@ import 'screens/history_screen.dart';
 import 'services/history_service.dart';
 import 'theme/app_theme.dart';
 
-class TripdeskApp extends StatefulWidget {
+class TripdeskApp extends StatelessWidget {
   const TripdeskApp({super.key});
 
   @override
-  State<TripdeskApp> createState() => _TripdeskAppState();
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'tripdesk',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
+      home: const TripdeskStartupGate(),
+    );
+  }
 }
 
-class _TripdeskAppState extends State<TripdeskApp> {
-  final ThemeMode _themeMode = ThemeMode.system;
+class TripdeskStartupGate extends StatefulWidget {
+  const TripdeskStartupGate({super.key});
+
+  @override
+  State<TripdeskStartupGate> createState() => _TripdeskStartupGateState();
+}
+
+class _TripdeskStartupGateState extends State<TripdeskStartupGate> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<TripProvider>().loadData();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<TripProvider>(
+      builder: (context, provider, _) {
+        if (provider.isLoading) {
+          return const _StartupLoadingScreen();
+        }
+        if (provider.hasError) {
+          return _StartupErrorScreen(
+            message: provider.errorMessage ??
+                'Saved trip data could not be loaded.',
+            onRetry: () => context.read<TripProvider>().loadData(),
+          );
+        }
+        return const TripdeskMainContent();
+      },
+    );
+  }
+}
+
+class _StartupLoadingScreen extends StatelessWidget {
+  const _StartupLoadingScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 20),
+              Text(
+                'Loading saved trip data...',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StartupErrorScreen extends StatelessWidget {
+  const _StartupErrorScreen({
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 48,
+                    color: colors.error,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Trip data could not be loaded',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class TripdeskMainContent extends StatefulWidget {
+  const TripdeskMainContent({super.key});
+
+  @override
+  State<TripdeskMainContent> createState() => _TripdeskMainContentState();
+}
+
+class _TripdeskMainContentState extends State<TripdeskMainContent> {
   final HistoryService _historyService = HistoryService();
   int _selectedIndex = 0;
   List<RainCalculation> _history = [];
@@ -55,24 +191,17 @@ class _TripdeskAppState extends State<TripdeskApp> {
       const GuideScreen(),
     ];
 
-    return MaterialApp(
-      title: 'tripdesk',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: _themeMode,
-      home: Scaffold(
-        body: IndexedStack(index: _selectedIndex, children: destinations),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.calculate_outlined), selectedIcon: Icon(Icons.calculate), label: 'Calculate'),
-            NavigationDestination(icon: Icon(Icons.history_outlined), selectedIcon: Icon(Icons.history), label: 'History'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Guide'),
-          ],
-        ),
+    return Scaffold(
+      body: IndexedStack(index: _selectedIndex, children: destinations),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.calculate_outlined), selectedIcon: Icon(Icons.calculate), label: 'Calculate'),
+          NavigationDestination(icon: Icon(Icons.history_outlined), selectedIcon: Icon(Icons.history), label: 'History'),
+          NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Guide'),
+        ],
       ),
     );
   }
