@@ -22,6 +22,7 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
   final _distance = TextEditingController();
   DateTime _startDate = DateTime.now();
   bool _initialized = false;
+  bool _saving = false;
 
   @override
   void didChangeDependencies() {
@@ -61,14 +62,16 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     if (!_formKey.currentState!.validate()) return;
-    final distance = double.tryParse(_distance.text);
-    if (distance == null || !distance.isFinite || distance < 0) {
+    final distance = double.tryParse(_distance.text.trim());
+    if (distance == null || !distance.isFinite || distance <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Enter a valid distance.')),
       );
       return;
     }
+    setState(() => _saving = true);
     final provider = context.read<TripProvider>();
     final tripId = widget.tripId;
     final trip = tripId == null
@@ -91,9 +94,10 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
         ? await provider.addTrip(trip)
         : await provider.updateTrip(trip);
     if (!mounted) return;
+    setState(() => _saving = false);
     if (result.isFailure) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message)),
+        SnackBar(content: Text('Could not save trip: ${result.message}')),
       );
       return;
     }
@@ -167,8 +171,8 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
               ),
               validator: (value) {
                 final number = double.tryParse(value ?? '');
-                if (number == null || !number.isFinite || number < 0) {
-                  return 'Enter a valid distance.';
+                if (number == null || !number.isFinite || number <= 0) {
+                  return 'Enter a distance greater than zero.';
                 }
                 return null;
               },
@@ -183,10 +187,17 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
             ),
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: context.watch<TripProvider>().isSubmitting
+              onPressed: _saving ||
+                      context.watch<TripProvider>().isSubmitting
                   ? null
                   : _save,
-              child: Text(tripId == null ? 'Add trip' : 'Save changes'),
+              child: Text(
+                _saving
+                    ? 'Saving...'
+                    : tripId == null
+                        ? 'Add trip'
+                        : 'Save changes',
+              ),
             ),
           ],
         ),
