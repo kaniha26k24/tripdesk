@@ -96,8 +96,8 @@ class TripDetailsScreen extends StatelessWidget {
                         '${trip.startDate.day}/${trip.startDate.month}/${trip.startDate.year}',
                       ),
                     ],
-                  ),
-                ),
+              ),
+              ),
               ),
               const SizedBox(height: 20),
               Text(
@@ -113,15 +113,74 @@ class TripDetailsScreen extends StatelessWidget {
                   ),
                 )
               else
-                ...expenses.map(
-                  (expense) => Card(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    child: ListTile(
+                for (final expense in expenses)
+                  Dismissible(
+                    key: ValueKey(expense.id),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 20),
+                      color: Theme.of(context).colorScheme.error,
+                      child: Icon(
+                        Icons.delete_outline,
+                        color: Theme.of(context).colorScheme.onError,
+                      ),
+                    ),
+                    onDismissed: (_) async {
+                      final result = await provider.deleteExpense(
+                        expense.id,
+                        tripId: tripId,
+                      );
+                      if (!context.mounted) return;
+                      if (result.isFailure) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Could not delete expense: ${result.message}',
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: const Text('Expense deleted'),
+                          action: SnackBarAction(
+                            label: 'Undo',
+                            onPressed: () async {
+                              final undoResult =
+                                  await provider.undoDeleteExpense();
+                              if (!context.mounted) return;
+                              if (undoResult.isFailure) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Undo failed: ${undoResult.message}',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        ),
+                      );
+                    },
+                    child: Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: ListTile(
                       leading: Icon(_categoryIcon(expense.category)),
                       title: Text(_formatPaise(expense.amountPaise)),
                       subtitle: Text(
                         '${expense.category.name} • '
                         '${expense.date.day}/${expense.date.month}/${expense.date.year}',
+                      ),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.expenseEdit,
+                        arguments: ExpenseEditRouteArgs(
+                          tripId: tripId,
+                          expenseId: expense.id,
+                        ),
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -152,7 +211,7 @@ class TripDetailsScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
+                  ),
               const SizedBox(height: 20),
               OutlinedButton.icon(
                 onPressed: () => _deleteTrip(context, provider, trip.name),
@@ -228,13 +287,37 @@ class TripDetailsScreen extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    final result = await provider.deleteExpense(expenseId);
+    final result = await provider.deleteExpense(
+      expenseId,
+      tripId: tripId,
+    );
     if (!context.mounted) return;
     if (result.isFailure) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not delete expense: ${result.message}')),
       );
+      return;
     }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Expense deleted'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            final undoResult = await provider.undoDeleteExpense();
+            if (!context.mounted) return;
+            if (undoResult.isFailure) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Undo failed: ${undoResult.message}'),
+                ),
+              );
+            }
+          },
+        ),
+      ),
+    );
   }
 
   IconData _categoryIcon(ExpenseCategory category) {

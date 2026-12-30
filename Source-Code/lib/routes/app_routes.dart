@@ -23,6 +23,18 @@ abstract final class AppRoutes {
   static const history = '/history';
   static const guide = '/guide';
 
+  static bool _hasExpenseForTrip(
+    TripProvider? provider,
+    String tripId,
+    String expenseId,
+  ) {
+    if (provider == null) return false;
+    return provider.expenses.any(
+      (expense) =>
+          expense.id == expenseId && expense.tripId == tripId,
+    );
+  }
+
   static Route<dynamic>? onGenerateRoute(
     RouteSettings settings,
     TripProvider? provider,
@@ -37,6 +49,7 @@ abstract final class AppRoutes {
         if (args is! TripEditRouteArgs || args.tripId.isEmpty) {
           return _invalid(settings, 'Invalid trip edit request.');
         }
+
         if (!_hasTrip(provider, args.tripId)) {
           return _invalid(settings, 'This trip no longer exists.');
         }
@@ -60,7 +73,7 @@ abstract final class AppRoutes {
         }
         return _page(
           settings,
-          AddEditExpenseScreen(tripId: args.tripId),
+          ExpenseFormScreen(tripId: args.tripId),
         );
       case expenseEdit:
         final args = settings.arguments;
@@ -73,12 +86,16 @@ abstract final class AppRoutes {
         if (!_hasTrip(provider, args.tripId)) {
           return _invalid(settings, 'This trip no longer exists.');
         }
-        if (!_hasExpense(provider, args.expenseId!)) {
+        if (!_hasExpenseForTrip(
+          provider,
+          args.tripId,
+          args.expenseId!,
+        )) {
           return _invalid(settings, 'This expense no longer exists.');
         }
         return _page(
           settings,
-          AddEditExpenseScreen(
+          ExpenseFormScreen(
             tripId: args.tripId,
             expenseId: args.expenseId,
           ),
@@ -106,11 +123,6 @@ abstract final class AppRoutes {
   static bool _hasTrip(TripProvider? provider, String tripId) {
     if (provider == null) return false;
     return provider.trips.any((trip) => trip.id == tripId);
-  }
-
-  static bool _hasExpense(TripProvider? provider, String expenseId) {
-    if (provider == null) return false;
-    return provider.expenses.any((expense) => expense.id == expenseId);
   }
 
   static Route<dynamic> _page(RouteSettings settings, Widget child) {

@@ -5,8 +5,8 @@ import '../../models/expense.dart';
 import '../../providers/trip_provider.dart';
 import '../invalid_route_screen.dart';
 
-class AddEditExpenseScreen extends StatefulWidget {
-  const AddEditExpenseScreen({
+class ExpenseFormScreen extends StatefulWidget {
+  const ExpenseFormScreen({
     super.key,
     required this.tripId,
     this.expenseId,
@@ -16,17 +16,19 @@ class AddEditExpenseScreen extends StatefulWidget {
   final String? expenseId;
 
   @override
-  State<AddEditExpenseScreen> createState() =>
-      _AddEditExpenseScreenState();
+  State<ExpenseFormScreen> createState() =>
+      _ExpenseFormScreenState();
 }
 
-class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
+class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _amount = TextEditingController();
   final _note = TextEditingController();
   ExpenseCategory _category = ExpenseCategory.toll;
   DateTime _date = DateTime.now();
   bool _initialized = false;
+  bool _saving = false;
+  Expense? _existingExpense;
 
   @override
   void didChangeDependencies() {
@@ -39,6 +41,8 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
           (item) => item.id == expenseId,
         ).firstOrNull;
     if (expense == null) return;
+    if (expense.tripId != widget.tripId) return;
+    _existingExpense = expense;
     _category = expense.category;
     _amount.text = _formatPaiseInput(expense.amountPaise);
     _date = expense.date;
@@ -63,6 +67,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     if (!_formKey.currentState!.validate()) return;
     final paise = _parsePaise(_amount.text);
     if (paise == null) {
@@ -71,11 +76,13 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
       );
       return;
     }
+    setState(() => _saving = true);
     final provider = context.read<TripProvider>();
     final expenseId = widget.expenseId;
+    final tripId = _existingExpense?.tripId ?? widget.tripId;
     final expense = expenseId == null
         ? Expense.create(
-            tripId: widget.tripId,
+            tripId: tripId,
             category: _category,
             amountPaise: paise,
             date: _date,
@@ -83,7 +90,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
           )
         : Expense(
             id: expenseId,
-            tripId: widget.tripId,
+            tripId: tripId,
             category: _category,
             amountPaise: paise,
             date: _date,
@@ -93,9 +100,10 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
         ? await provider.addExpense(expense)
         : await provider.updateExpense(expense);
     if (!mounted) return;
+    setState(() => _saving = false);
     if (result.isFailure) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message)),
+        SnackBar(content: Text('Could not save expense: ${result.message}')),
       );
       return;
     }
@@ -112,7 +120,11 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
     }
     final expenseId = widget.expenseId;
     if (expenseId != null &&
-        !provider.expenses.any((expense) => expense.id == expenseId)) {
+        !provider.expenses.any(
+          (expense) =>
+              expense.id == expenseId &&
+              expense.tripId == widget.tripId,
+        )) {
       return const InvalidRouteScreen(
         message: 'This expense no longer exists.',
       );
@@ -136,7 +148,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                   .map(
                     (category) => DropdownMenuItem(
                       value: category,
-                      child: Text(category.name),
+                      child: Text(_categoryLabel(category)),
                     ),
                   )
                   .toList(),
@@ -155,10 +167,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                 border: OutlineInputBorder(),
               ),
               validator: (value) {
-                if (_parsePaise(value ?? '') == null) {
-                  return 'Enter a valid amount with up to 2 decimals.';
-                }
-                return null;
+                return _amountError(value ?? '');
               },
             ),
             const SizedBox(height: 16),
@@ -180,8 +189,14 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
             ),
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: provider.isSubmitting ? null : _save,
-              child: Text(expenseId == null ? 'Add expense' : 'Save changes'),
+              onPressed: _saving || provider.isSubmitting ? null : _save,
+              child: Text(
+                _saving
+                    ? 'Saving...'
+                    : expenseId == null
+                        ? 'Add expense'
+                        : 'Save changes',
+              ),
             ),
           ],
         ),
@@ -191,18 +206,59 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
 
   int? _parsePaise(String value) {
     final trimmed = value.trim();
-    final match = RegExp(r'^(\d+)(?:\.(\d{1,2}))?$').firstMatch(trimmed);
+    final match =
+        RegExp(r'^(?:(\d+)(?:\.(\d{1,2}))?|\.(\d{1,2}))$')
+            .firstMatch(trimmed);
     if (match == null) return null;
-    final rupees = int.tryParse(match.group(1)!);
-    if (rupees == null) return null;
-    final fraction = match.group(2) ?? '';
+    final rupees = int.tryParse(match.group(1) ?? '0');
+    if (rupees == null || rupees > 10000000) return null;
+    final fraction = match.group(2) ?? match.group(3) ?? '';
     final paise = int.tryParse(fraction.padRight(2, '0')) ?? 0;
-    return rupees * 100 + paise;
+    final result = rupees * 100 + paise;
+    return result > 0 && result <= 1000000000 ? result : null;
+  }
+
+  String? _amountError(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return 'Enter an amount.';
+    final match =
+        RegExp(r'^(?:(\d+)(?:\.(\d{1,2}))?|\.(\d{1,2}))$')
+            .firstMatch(trimmed);
+    if (match == null) {
+      return 'Use a number with up to 2 decimal places.';
+    }
+    final rupees = int.tryParse(match.group(1) ?? '0');
+    if (rupees == null || rupees > 10000000) {
+      return 'Amount is too large.';
+    }
+    final fraction = match.group(2) ?? match.group(3) ?? '';
+    final paise = int.tryParse(fraction.padRight(2, '0')) ?? 0;
+    final result = rupees * 100 + paise;
+    if (result <= 0) {
+      return 'Amount must be greater than zero.';
+    }
+    if (result > 1000000000) {
+      return 'Amount is too large.';
+    }
+    return null;
   }
 
   String _formatPaiseInput(int paise) {
     final rupees = paise ~/ 100;
     final fraction = paise % 100;
     return '$rupees.${fraction.toString().padLeft(2, '0')}';
+  }
+
+  String _categoryLabel(ExpenseCategory category) {
+    switch (category) {
+      case ExpenseCategory.toll:
+        return 'Toll';
+      case ExpenseCategory.fuel:
+        return 'Fuel';
+      case ExpenseCategory.parking:
+        return 'Parking';
+      case ExpenseCategory.other:
+        return 'Other';
+    }
   }
 }

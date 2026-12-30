@@ -23,6 +23,7 @@ class TripProvider extends ChangeNotifier {
   String? _warningMessage;
   bool _loading = false;
   bool _submitting = false;
+  Expense? _pendingDeletedExpense;
 
   TripProviderStatus get status => _status;
   List<Trip> get trips => List.unmodifiable(_trips);
@@ -33,6 +34,7 @@ class TripProvider extends ChangeNotifier {
   bool get isLoaded => _status == TripProviderStatus.loaded;
   bool get hasError => _status == TripProviderStatus.error;
   bool get isSubmitting => _submitting;
+  Expense? get pendingDeletedExpense => _pendingDeletedExpense;
 
   Future<StorageResult<void>> loadData() async {
     if (_loading) {
@@ -184,15 +186,40 @@ class TripProvider extends ChangeNotifier {
     });
   }
 
-  Future<StorageResult<void>> deleteExpense(String expenseId) async {
+  Future<StorageResult<void>> deleteExpense(
+    String expenseId, {
+    String? tripId,
+  }) async {
     if (_submitting) return _duplicateResult();
-    if (!_expenses.any((item) => item.id == expenseId)) {
+    final expense = _expenses.where(
+          (item) => item.id == expenseId,
+        ).firstOrNull;
+    if (expense == null) {
       return _failure('Expense was not found.');
+    }
+    if (tripId != null && expense.tripId != tripId) {
+      return _failure('Expense belongs to another trip.');
     }
     return _submit(() async {
       final proposed =
           _expenses.where((item) => item.id != expenseId).toList();
-      return _persist(_trips, proposed);
+      final result = await _persist(_trips, proposed);
+      if (result.isSuccess) _pendingDeletedExpense = expense;
+      return result;
+    });
+  }
+
+  Future<StorageResult<void>> undoDeleteExpense() async {
+    if (_submitting) return _duplicateResult();
+    final expense = _pendingDeletedExpense;
+    if (expense == null) {
+      return _failure('There is no deleted expense to restore.');
+    }
+    return _submit(() async {
+      final proposed = List<Expense>.from(_expenses)..add(expense);
+      final result = await _persist(_trips, proposed);
+      if (result.isSuccess) _pendingDeletedExpense = null;
+      return result;
     });
   }
 

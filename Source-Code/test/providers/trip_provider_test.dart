@@ -152,6 +152,74 @@ void main() {
     expect(provider.errorMessage, 'Write failed.');
   });
 
+  test('delete wrong trip and failed delete preserve expense', () async {
+    final storage = FakeStorageService();
+    final provider = TripProvider(storage: storage);
+    storage.loadResult = StorageResult(
+      status: StorageStatus.success,
+      message: 'Loaded.',
+      data: StoredTripDeskData(trips: [tripA], expenses: [fuel]),
+    );
+    await provider.loadData();
+
+    final wrongTrip = await provider.deleteExpense(
+      fuel.id,
+      tripId: 'trip-b',
+    );
+    expect(wrongTrip.isFailure, isTrue);
+    expect(provider.expenses.single.id, fuel.id);
+
+    storage.saveResult = StorageResult(
+      status: StorageStatus.failure,
+      message: 'Write failed.',
+    );
+    final failedDelete = await provider.deleteExpense(fuel.id);
+    expect(failedDelete.isFailure, isTrue);
+    expect(provider.expenses.single.id, fuel.id);
+    expect(provider.pendingDeletedExpense, isNull);
+  });
+
+  test('undo restores deleted expense and pending copy', () async {
+    final storage = FakeStorageService();
+    final provider = TripProvider(storage: storage);
+    storage.loadResult = StorageResult(
+      status: StorageStatus.success,
+      message: 'Loaded.',
+      data: StoredTripDeskData(trips: [tripA], expenses: [fuel]),
+    );
+    await provider.loadData();
+
+    expect((await provider.deleteExpense(fuel.id)).isSuccess, isTrue);
+    expect(provider.expenses, isEmpty);
+    expect(provider.pendingDeletedExpense?.id, fuel.id);
+
+    expect((await provider.undoDeleteExpense()).isSuccess, isTrue);
+    expect(provider.expenses.single.id, fuel.id);
+    expect(provider.pendingDeletedExpense, isNull);
+  });
+
+  test('undo failure keeps pending deleted expense', () async {
+    final storage = FakeStorageService();
+    final provider = TripProvider(storage: storage);
+    storage.loadResult = StorageResult(
+      status: StorageStatus.success,
+      message: 'Loaded.',
+      data: StoredTripDeskData(trips: [tripA], expenses: [fuel]),
+    );
+    await provider.loadData();
+
+    expect((await provider.deleteExpense(fuel.id)).isSuccess, isTrue);
+    storage.saveResult = StorageResult(
+      status: StorageStatus.failure,
+      message: 'Undo write failed.',
+    );
+    final undone = await provider.undoDeleteExpense();
+
+    expect(undone.isFailure, isTrue);
+    expect(provider.expenses, isEmpty);
+    expect(provider.pendingDeletedExpense?.id, fuel.id);
+  });
+
   test('duplicate submission is prevented', () async {
     final storage = FakeStorageService();
     final provider = TripProvider(storage: storage);
