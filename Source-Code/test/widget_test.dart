@@ -10,4 +10,13 @@ void main() {
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Guide'), findsOneWidget);
   });
+
+  testWidgets('Calculator validates required values', (tester) async {
+    await tester.pumpWidget(const RainWaterApp());
+    await tester.tap(find.text('Calculate'));
+    await tester.pump();
+    await tester.tap(find.text('Calculate and save'));
+    await tester.pump();
+    expect(find.text('Enter a valid roof area'), findsOneWidget);
+  });
 }

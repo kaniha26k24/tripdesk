@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key, required this.onCalculate});
+  const DashboardScreen({super.key, required this.onCalculate, required this.calculationCount});
 
   final VoidCallback onCalculate;
+  final int calculationCount;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +37,14 @@ class DashboardScreen extends StatelessWidget {
                   label: const Text('Start calculation'),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.history),
+              title: Text('$calculationCount saved calculations'),
+              subtitle: const Text('Your estimates stay on this device'),
             ),
           ),
         ],
