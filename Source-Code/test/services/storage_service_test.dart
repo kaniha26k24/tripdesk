@@ -119,6 +119,26 @@ void main() {
     expect(preferences.getString(versionKey), '1');
   });
 
+  test('new service instance reloads saved data', () async {
+    final preferences = await SharedPreferences.getInstance();
+    final first = StorageService(preferences: preferences);
+    final trip = Trip(
+      id: 'trip-1',
+      name: 'Office',
+      origin: 'Home',
+      destination: 'Office',
+      startDate: DateTime.utc(2026),
+      distanceKm: 10,
+    );
+    await first.saveTrips([trip]);
+
+    final reopened = StorageService(preferences: preferences);
+    final loaded = await reopened.loadTrips();
+
+    expect(loaded.isSuccess, isTrue);
+    expect(loaded.data!.single.id, 'trip-1');
+  });
+
   test('save preserves corrupt raw data before replacing with empty list', () async {
     SharedPreferences.setMockInitialValues({
       tripsKey: '{broken json',
@@ -164,6 +184,24 @@ void main() {
     expect(migrated.message, contains('newer'));
   });
 
+  test('read exception returns failure without crashing', () async {
+    final service = StorageService(store: ThrowingStore());
+
+    final result = await service.loadTrips();
+
+    expect(result.isFailure, isTrue);
+    expect(result.message, contains('Unable to read'));
+  });
+
+  test('write exception returns failure without crashing', () async {
+    final service = StorageService(store: ThrowingStore());
+
+    final result = await service.saveTrips([]);
+
+    expect(result.isFailure, isTrue);
+    expect(result.message, contains('Unable to write'));
+  });
+
   test('negative scheme version returns failure', () async {
     SharedPreferences.setMockInitialValues({
       versionKey: '-1',
@@ -201,4 +239,14 @@ void main() {
     expect(loaded.data!.expenses.first.id, 'expense-1');
     expect(loaded.corruptRawPreserved, isTrue);
   });
+}
+
+class ThrowingStore implements PreferencesStore {
+  @override
+  String? getString(String key) => throw Exception('Read failed');
+
+  @override
+  Future<bool> setString(String key, String value) async {
+    throw Exception('Write failed');
+  }
 }

@@ -8,6 +8,24 @@ import '../models/expense.dart';
 import '../models/trip.dart';
 import 'storage_result.dart';
 
+abstract interface class PreferencesStore {
+  String? getString(String key);
+  Future<bool> setString(String key, String value);
+}
+
+class SharedPreferencesStore implements PreferencesStore {
+  SharedPreferencesStore(this.preferences);
+
+  final SharedPreferences preferences;
+
+  @override
+  String? getString(String key) => preferences.getString(key);
+
+  @override
+  Future<bool> setString(String key, String value) =>
+      preferences.setString(key, value);
+}
+
 class StoredTripDeskData {
   const StoredTripDeskData({required this.trips, required this.expenses});
 
@@ -16,8 +34,13 @@ class StoredTripDeskData {
 }
 
 class StorageService {
-  StorageService({SharedPreferences? preferences})
-      : _preferences = preferences;
+  StorageService({
+    SharedPreferences? preferences,
+    PreferencesStore? store,
+  }) : _store = store ??
+            (preferences == null
+                ? null
+                : SharedPreferencesStore(preferences));
 
   static const int schemeVersion = 1;
   static const String _versionKey = 'tripdesk_storage_scheme_version';
@@ -25,10 +48,13 @@ class StorageService {
   static const String _expensesKey = 'tripdesk_expenses_json';
   static int _backupCounter = 0;
 
-  SharedPreferences? _preferences;
+  PreferencesStore? _store;
 
-  Future<SharedPreferences> _prefs() async =>
-      _preferences ??= await SharedPreferences.getInstance();
+  Future<PreferencesStore> _prefs() async {
+    if (_store != null) return _store!;
+    final preferences = await SharedPreferences.getInstance();
+    return _store = SharedPreferencesStore(preferences);
+  }
 
   Future<StorageResult<List<Trip>>> loadTrips() =>
       _loadList<Trip>(_tripsKey, Trip.fromJson, _validTrip, 'trip');
