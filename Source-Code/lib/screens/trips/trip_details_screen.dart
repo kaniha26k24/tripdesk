@@ -25,6 +25,8 @@ class TripDetailsScreen extends StatelessWidget {
         }
         final expenses =
             provider.expenses.where((item) => item.tripId == tripId).toList();
+        final totalPaise = provider.tripTotalPaise(tripId);
+        final costPerKm = provider.costPerKilometrePaise(tripId);
         return Scaffold(
           appBar: AppBar(
             title: Text(trip.name),
@@ -71,6 +73,23 @@ class TripDetailsScreen extends StatelessWidget {
                         '${trip.origin} → ${trip.destination}',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 20,
+                        runSpacing: 12,
+                        children: [
+                          _SummaryItem(
+                            label: 'Total expense',
+                            value: _formatPaise(totalPaise),
+                          ),
+                          _SummaryItem(
+                            label: 'Cost per km',
+                            value: costPerKm == null
+                                ? 'Unavailable'
+                                : '${_formatPaise(costPerKm.round())}/km',
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         '${trip.distanceKm.toStringAsFixed(1)} km • '
@@ -104,17 +123,32 @@ class TripDetailsScreen extends StatelessWidget {
                         '${expense.category.name} • '
                         '${expense.date.day}/${expense.date.month}/${expense.date.year}',
                       ),
-                      trailing: IconButton(
-                        tooltip: 'Edit expense',
-                        onPressed: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.expenseEdit,
-                          arguments: ExpenseEditRouteArgs(
-                            tripId: tripId,
-                            expenseId: expense.id,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Edit expense',
+                            onPressed: () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.expenseEdit,
+                              arguments: ExpenseEditRouteArgs(
+                                tripId: tripId,
+                                expenseId: expense.id,
+                              ),
+                            ),
+                            icon: const Icon(Icons.edit_outlined),
                           ),
-                        ),
-                        icon: const Icon(Icons.edit_outlined),
+                          IconButton(
+                            tooltip: 'Delete expense',
+                            onPressed: () => _deleteExpense(
+                              context,
+                              provider,
+                              expense.id,
+                              expense.amountPaise,
+                            ),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -168,6 +202,41 @@ class TripDetailsScreen extends StatelessWidget {
     Navigator.popUntil(context, (route) => route.isFirst);
   }
 
+  Future<void> _deleteExpense(
+    BuildContext context,
+    TripProvider provider,
+    String expenseId,
+    int amountPaise,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete expense?'),
+        content: Text(
+          'Delete this ${_formatPaise(amountPaise)} expense?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final result = await provider.deleteExpense(expenseId);
+    if (!context.mounted) return;
+    if (result.isFailure) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not delete expense: ${result.message}')),
+      );
+    }
+  }
+
   IconData _categoryIcon(ExpenseCategory category) {
     switch (category) {
       case ExpenseCategory.toll:
@@ -185,5 +254,34 @@ class TripDetailsScreen extends StatelessWidget {
     final rupees = paise ~/ 100;
     final remainder = paise % 100;
     return '₹$rupees.${remainder.toString().padLeft(2, '0')}';
+  }
+}
+
+class _SummaryItem extends StatelessWidget {
+  const _SummaryItem({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+      ],
+    );
   }
 }
