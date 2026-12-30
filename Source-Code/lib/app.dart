@@ -43,32 +43,40 @@ class TripdeskStartupGate extends StatefulWidget {
 }
 
 class _TripdeskStartupGateState extends State<TripdeskStartupGate> {
+  bool _initializing = true;
+  bool _initialLoadSucceeded = false;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      context.read<TripProvider>().loadData();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadInitialData());
+  }
+
+  Future<void> _loadInitialData() async {
+    if (!mounted) return;
+    setState(() => _initializing = true);
+    final result = await context.read<TripProvider>().loadData();
+    if (!mounted) return;
+    setState(() {
+      _initializing = false;
+      _initialLoadSucceeded =
+          result.isSuccess || result.isPartial;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<TripProvider>(
-      builder: (context, provider, _) {
-        if (provider.isLoading) {
-          return const _StartupLoadingScreen();
-        }
-        if (provider.hasError) {
-          return _StartupErrorScreen(
-            message: provider.errorMessage ??
-                'Saved trip data could not be loaded.',
-            onRetry: () => context.read<TripProvider>().loadData(),
-          );
-        }
-        return const TripdeskMainContent();
-      },
-    );
+    if (_initializing) return const _StartupLoadingScreen();
+    if (!_initialLoadSucceeded) {
+      return Consumer<TripProvider>(
+        builder: (context, provider, _) => _StartupErrorScreen(
+          message: provider.errorMessage ??
+              'Saved trip data could not be loaded.',
+          onRetry: _loadInitialData,
+        ),
+      );
+    }
+    return const TripdeskMainContent();
   }
 }
 
