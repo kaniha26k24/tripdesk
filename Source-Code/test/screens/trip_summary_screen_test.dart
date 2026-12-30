@@ -11,8 +11,9 @@ import 'package:tripdesk/services/storage_service.dart';
 import 'package:tripdesk/utils/trip_share_text.dart';
 
 void main() {
-  testWidgets('summary shows route date distance totals and highest',
-      (tester) async {
+  testWidgets('summary shows route date distance totals and highest', (
+    tester,
+  ) async {
     final trip = Trip(
       id: 'trip-1',
       name: 'Office',
@@ -39,19 +40,14 @@ void main() {
       ..loadResult = StorageResult(
         status: StorageStatus.success,
         message: 'Loaded.',
-        data: StoredTripDeskData(
-          trips: [trip],
-          expenses: [fuel, toll],
-        ),
+        data: StoredTripDeskData(trips: [trip], expenses: [fuel, toll]),
       );
     final provider = TripProvider(storage: storage);
     await provider.loadData();
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
-        child: const MaterialApp(
-          home: TripSummaryScreen(tripId: 'trip-1'),
-        ),
+        child: const MaterialApp(home: TripSummaryScreen(tripId: 'trip-1')),
       ),
     );
     await tester.pump();
@@ -64,16 +60,14 @@ void main() {
     expect(find.text('Toll'), findsOneWidget);
     expect(find.text('66.7%'), findsOneWidget);
     expect(find.text('33.3%'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Cost per kilometre'),
-      300,
-    );
+    await tester.scrollUntilVisible(find.text('Cost per kilometre'), 300);
     await tester.pump();
     expect(find.text('₹3.00/km'), findsOneWidget);
   });
 
-  testWidgets('no expenses and zero distance are handled safely',
-      (tester) async {
+  testWidgets('no expenses and zero distance are handled safely', (
+    tester,
+  ) async {
     final trip = Trip(
       id: 'trip-1',
       name: 'Office',
@@ -93,27 +87,23 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
-        child: const MaterialApp(
-          home: TripSummaryScreen(tripId: 'trip-1'),
-        ),
+        child: const MaterialApp(home: TripSummaryScreen(tripId: 'trip-1')),
       ),
     );
     await tester.pump();
 
     expect(find.text('0 expenses'), findsOneWidget);
     expect(find.text('₹0.00'), findsWidgets);
-    await tester.scrollUntilVisible(
-      find.text('Cost per kilometre'),
-      300,
-    );
+    await tester.scrollUntilVisible(find.text('Cost per kilometre'), 300);
     await tester.pump();
     expect(find.text('Unavailable'), findsOneWidget);
     expect(find.text('No expenses'), findsOneWidget);
     expect(find.text('0.0%'), findsWidgets);
   });
 
-  testWidgets('share success and unavailable are platform-reported',
-      (tester) async {
+  testWidgets('share success and unavailable are platform-reported', (
+    tester,
+  ) async {
     final trip = Trip(
       id: 'trip-1',
       name: 'Office',
@@ -149,10 +139,7 @@ void main() {
     await tester.tap(find.byTooltip('Share trip summary'));
     await tester.pumpAndSettle();
     expect(status, ShareResultStatus.success);
-    expect(
-      find.text('Share platform reported success.'),
-      findsOneWidget,
-    );
+    expect(find.text('Share platform reported success.'), findsOneWidget);
   });
 
   testWidgets('share text contains readable summary fields', (tester) async {
@@ -214,12 +201,9 @@ void main() {
     await tester.tap(find.byTooltip('Share trip summary'));
     await tester.pumpAndSettle();
     expect(
-      find.text(
-        'The platform did not report whether sharing succeeded.',
-      ),
+      find.text('The platform did not report whether sharing succeeded.'),
       findsOneWidget,
     );
-
   });
 
   testWidgets('share error is graceful', (tester) async {

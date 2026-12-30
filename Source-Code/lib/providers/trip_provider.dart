@@ -5,15 +5,11 @@ import '../models/trip.dart';
 import '../services/storage_result.dart';
 import '../services/storage_service.dart';
 
-enum TripProviderStatus {
-  loading,
-  loaded,
-  error,
-}
+enum TripProviderStatus { loading, loaded, error }
 
 class TripProvider extends ChangeNotifier {
   TripProvider({StorageService? storage})
-      : _storage = storage ?? StorageService();
+    : _storage = storage ?? StorageService();
 
   final StorageService _storage;
   TripProviderStatus _status = TripProviderStatus.loading;
@@ -80,11 +76,11 @@ class TripProvider extends ChangeNotifier {
       }
 
       _trips = List<Trip>.from(result.data?.trips ?? const <Trip>[]);
-      _expenses =
-          List<Expense>.from(result.data?.expenses ?? const <Expense>[]);
+      _expenses = List<Expense>.from(
+        result.data?.expenses ?? const <Expense>[],
+      );
       _status = TripProviderStatus.loaded;
-      _warningMessage =
-          result.isPartial ? result.message : null;
+      _warningMessage = result.isPartial ? result.message : null;
       _loading = false;
       notifyListeners();
       return StorageResult(
@@ -141,10 +137,10 @@ class TripProvider extends ChangeNotifier {
       return _failure('Trip was not found.');
     }
     return _submit(() async {
-      final proposedTrips =
-          _trips.where((item) => item.id != tripId).toList();
-      final proposedExpenses =
-          _expenses.where((item) => item.tripId != tripId).toList();
+      final proposedTrips = _trips.where((item) => item.id != tripId).toList();
+      final proposedExpenses = _expenses
+          .where((item) => item.tripId != tripId)
+          .toList();
       return _persist(proposedTrips, proposedExpenses);
     });
   }
@@ -174,8 +170,7 @@ class TripProvider extends ChangeNotifier {
     if (!_trips.any((item) => item.id == expense.tripId)) {
       return _failure('Expense refers to a trip that does not exist.');
     }
-    final index =
-        _expenses.indexWhere((item) => item.id == expense.id);
+    final index = _expenses.indexWhere((item) => item.id == expense.id);
     if (index < 0) {
       return _failure('Expense was not found.');
     }
@@ -191,9 +186,7 @@ class TripProvider extends ChangeNotifier {
     String? tripId,
   }) async {
     if (_submitting) return _duplicateResult();
-    final expense = _expenses.where(
-          (item) => item.id == expenseId,
-        ).firstOrNull;
+    final expense = _expenses.where((item) => item.id == expenseId).firstOrNull;
     if (expense == null) {
       return _failure('Expense was not found.');
     }
@@ -201,8 +194,7 @@ class TripProvider extends ChangeNotifier {
       return _failure('Expense belongs to another trip.');
     }
     return _submit(() async {
-      final proposed =
-          _expenses.where((item) => item.id != expenseId).toList();
+      final proposed = _expenses.where((item) => item.id != expenseId).toList();
       final result = await _persist(_trips, proposed);
       if (result.isSuccess) _pendingDeletedExpense = expense;
       return result;
@@ -253,9 +245,7 @@ class TripProvider extends ChangeNotifier {
 
   double? costPerKilometrePaise(String tripId) {
     final trip = _trips.where((item) => item.id == tripId).firstOrNull;
-    if (trip == null ||
-        !trip.distanceKm.isFinite ||
-        trip.distanceKm <= 0) {
+    if (trip == null || !trip.distanceKm.isFinite || trip.distanceKm <= 0) {
       return null;
     }
     return tripTotalPaise(tripId) / trip.distanceKm;
@@ -311,14 +301,12 @@ class TripProvider extends ChangeNotifier {
   }
 
   StorageResult<void> _duplicateResult() => const StorageResult(
-        status: StorageStatus.failure,
-        message: 'Another update is already in progress.',
-      );
+    status: StorageStatus.failure,
+    message: 'Another update is already in progress.',
+  );
 
-  StorageResult<void> _failure(String message) => StorageResult(
-        status: StorageStatus.failure,
-        message: message,
-      );
+  StorageResult<void> _failure(String message) =>
+      StorageResult(status: StorageStatus.failure, message: message);
 
   bool _validTrip(Trip trip) {
     return trip.id.trim().isNotEmpty &&

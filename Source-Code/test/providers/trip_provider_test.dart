@@ -42,8 +42,7 @@ void main() {
   test('loadData exposes loading, loaded and error states', () async {
     final storage = FakeStorageService();
     final provider = TripProvider(storage: storage);
-    storage.loadCompleter =
-        Completer<StorageResult<StoredTripDeskData>>();
+    storage.loadCompleter = Completer<StorageResult<StoredTripDeskData>>();
 
     final future = provider.loadData();
     expect(provider.isLoading, isTrue);
@@ -85,8 +84,10 @@ void main() {
 
     final updated = tripB.copyWith(name: 'Updated client');
     expect((await provider.updateTrip(updated)).isSuccess, isTrue);
-    expect(provider.trips.singleWhere((item) => item.id == 'trip-b').name,
-        'Updated client');
+    expect(
+      provider.trips.singleWhere((item) => item.id == 'trip-b').name,
+      'Updated client',
+    );
 
     expect((await provider.deleteTrip('trip-b')).isSuccess, isTrue);
     expect(provider.trips.any((item) => item.id == 'trip-b'), isFalse);
@@ -118,8 +119,10 @@ void main() {
 
     final updatedToll = toll.copyWith(amountPaise: 15000);
     expect((await provider.updateExpense(updatedToll)).isSuccess, isTrue);
-    expect(provider.expenses.singleWhere((item) => item.id == toll.id).amountPaise,
-        15000);
+    expect(
+      provider.expenses.singleWhere((item) => item.id == toll.id).amountPaise,
+      15000,
+    );
 
     expect((await provider.deleteExpense(toll.id)).isSuccess, isTrue);
     expect(provider.expenses.any((item) => item.id == toll.id), isFalse);
@@ -162,10 +165,7 @@ void main() {
     );
     await provider.loadData();
 
-    final wrongTrip = await provider.deleteExpense(
-      fuel.id,
-      tripId: 'trip-b',
-    );
+    final wrongTrip = await provider.deleteExpense(fuel.id, tripId: 'trip-b');
     expect(wrongTrip.isFailure, isTrue);
     expect(provider.expenses.single.id, fuel.id);
 
@@ -238,10 +238,7 @@ void main() {
     expect(second.message, contains('already in progress'));
     expect(storage.saveCalls, 1);
     storage.saveCompleter!.complete(
-      const StorageResult(
-        status: StorageStatus.success,
-        message: 'Saved.',
-      ),
+      const StorageResult(status: StorageStatus.success, message: 'Saved.'),
     );
     expect((await first).isSuccess, isTrue);
   });
@@ -294,7 +291,10 @@ void main() {
     final zeroProvider = TripProvider(storage: zeroStorage);
     await zeroProvider.loadData();
     expect(zeroProvider.costPerKilometrePaise(zeroTrip.id), isNull);
-    expect(zeroProvider.categoryPercentage(zeroTrip.id, ExpenseCategory.toll), 0);
+    expect(
+      zeroProvider.categoryPercentage(zeroTrip.id, ExpenseCategory.toll),
+      0,
+    );
 
     final invalidTrip = tripA.copyWith(id: 'invalid', distanceKm: double.nan);
     final invalidStorage = FakeStorageService();
@@ -341,9 +341,5 @@ class FakeStorageService extends StorageService {
 
   @override
   Future<StorageResult<void>> migrateScheme() async =>
-      const StorageResult(
-        status: StorageStatus.success,
-        message: 'Migrated.',
-      );
+      const StorageResult(status: StorageStatus.success, message: 'Migrated.');
 }
-

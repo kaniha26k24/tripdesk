@@ -24,9 +24,9 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
   Widget build(BuildContext context) {
     return Consumer<TripProvider>(
       builder: (context, provider, _) {
-        final trip = provider.trips.where(
-              (item) => item.id == widget.tripId,
-            ).firstOrNull;
+        final trip = provider.trips
+            .where((item) => item.id == widget.tripId)
+            .firstOrNull;
         if (trip == null) {
           return const InvalidRouteScreen(
             message: 'This trip no longer exists.',
@@ -37,12 +37,9 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
             .toList();
         final expenses = _category == null
             ? allExpenses
-            : allExpenses
-                .where((item) => item.category == _category)
-                .toList();
+            : allExpenses.where((item) => item.category == _category).toList();
         final totalPaise = provider.tripTotalPaise(widget.tripId);
-        final costPerKm =
-            provider.costPerKilometrePaise(widget.tripId);
+        final costPerKm = provider.costPerKilometrePaise(widget.tripId);
         return Scaffold(
           appBar: AppBar(
             toolbarHeight: 96,
@@ -57,8 +54,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                 onPressed: () => Navigator.pushNamed(
                   context,
                   AppRoutes.tripEdit,
-                  arguments:
-                      TripEditRouteArgs(tripId: widget.tripId),
+                  arguments: TripEditRouteArgs(tripId: widget.tripId),
                 ),
                 icon: const Icon(Icons.edit_outlined),
               ),
@@ -67,8 +63,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                 onPressed: () => Navigator.pushNamed(
                   context,
                   AppRoutes.tripSummary,
-                  arguments:
-                      TripSummaryRouteArgs(tripId: widget.tripId),
+                  arguments: TripSummaryRouteArgs(tripId: widget.tripId),
                 ),
                 icon: const Icon(Icons.analytics_outlined),
               ),
@@ -78,8 +73,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
             onPressed: () => Navigator.pushNamed(
               context,
               AppRoutes.expenseAdd,
-              arguments:
-                  ExpenseEditRouteArgs(tripId: widget.tripId),
+              arguments: ExpenseEditRouteArgs(tripId: widget.tripId),
             ),
             icon: const Icon(Icons.add),
             label: const Text('Add expense'),
@@ -105,8 +99,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                           children: [
                             _SummaryItem(
                               label: 'Total expense',
-                              value:
-                                  MoneyFormatter.fromPaise(totalPaise),
+                              value: MoneyFormatter.fromPaise(totalPaise),
                             ),
                             _SummaryItem(
                               label: 'Cost per km',
@@ -133,28 +126,21 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                     ChoiceChip(
                       label: const Text('All'),
                       selected: _category == null,
-                      materialTapTargetSize:
-                          MaterialTapTargetSize.padded,
-                      onSelected: (_) =>
-                          setState(() => _category = null),
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      onSelected: (_) => setState(() => _category = null),
                     ),
                     ...ExpenseCategory.values.map(
                       (category) => ChoiceChip(
                         label: Text(_categoryName(category)),
                         selected: _category == category,
-                        materialTapTargetSize:
-                            MaterialTapTargetSize.padded,
-                        onSelected: (_) =>
-                            setState(() => _category = category),
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected: (_) => setState(() => _category = category),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  'Expenses',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+                Text('Expenses', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
                 if (allExpenses.isEmpty)
                   const Card(
@@ -206,8 +192,8 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                             action: SnackBarAction(
                               label: 'Undo',
                               onPressed: () async {
-                                final undoResult =
-                                    await provider.undoDeleteExpense();
+                                final undoResult = await provider
+                                    .undoDeleteExpense();
                                 if (!context.mounted) return;
                                 if (undoResult.isFailure) {
                                   ScaffoldMessenger.of(context).showSnackBar(
@@ -227,8 +213,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                       child: Card(
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
-                          leading:
-                              Icon(_categoryIcon(expense.category)),
+                          leading: Icon(_categoryIcon(expense.category)),
                           title: Text(
                             MoneyFormatter.fromPaise(expense.amountPaise),
                           ),
@@ -276,8 +261,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                     ),
                 const SizedBox(height: 20),
                 OutlinedButton.icon(
-                  onPressed: () =>
-                      _deleteTrip(context, provider, trip.name),
+                  onPressed: () => _deleteTrip(context, provider, trip.name),
                   icon: const Icon(Icons.delete_outline),
                   label: const Text('Delete trip and expenses'),
                 ),
@@ -315,9 +299,8 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
     final result = await provider.deleteTrip(widget.tripId);
     if (!context.mounted) return;
     if (result.isFailure) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(result.message)));
       return;
     }
     Navigator.popUntil(context, (route) => route.isFirst);
@@ -370,9 +353,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
             if (!context.mounted) return;
             if (undoResult.isFailure) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Undo failed: ${undoResult.message}'),
-                ),
+                SnackBar(content: Text('Undo failed: ${undoResult.message}')),
               );
             }
           },
@@ -421,16 +402,14 @@ class _SummaryItem extends StatelessWidget {
       children: [
         Text(
           label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 4),
         Text(
           value,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
     );

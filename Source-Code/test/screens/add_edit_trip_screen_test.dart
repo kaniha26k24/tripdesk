@@ -11,7 +11,9 @@ import 'package:tripdesk/services/storage_result.dart';
 import 'package:tripdesk/services/storage_service.dart';
 
 void main() {
-  testWidgets('required fields and positive distance validation', (tester) async {
+  testWidgets('required fields and positive distance validation', (
+    tester,
+  ) async {
     final provider = TripProvider(storage: FakeTripStorage());
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
@@ -27,9 +29,18 @@ void main() {
     expect(find.text('Enter a destination.'), findsOneWidget);
     expect(find.text('Enter a distance greater than zero.'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Trip name'), '  Road trip  ');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Origin'), '  Home  ');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Destination'), '  Office  ');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Trip name'),
+      '  Road trip  ',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Origin'),
+      '  Home  ',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Destination'),
+      '  Office  ',
+    );
     await tester.enterText(find.widgetWithText(TextFormField, 'Distance'), '0');
     await tester.tap(find.widgetWithText(FilledButton, 'Add trip'));
     await tester.pump();
@@ -50,10 +61,22 @@ void main() {
       ),
     );
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Trip name'), 'Road trip');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Origin'), 'Home');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Destination'), 'Office');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Distance'), '25');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Trip name'),
+      'Road trip',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Origin'),
+      'Home',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Destination'),
+      'Office',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Distance'),
+      '25',
+    );
     await tester.tap(find.widgetWithText(FilledButton, 'Add trip'));
     await tester.pumpAndSettle();
 
@@ -80,19 +103,14 @@ void main() {
       ..loadResult = StorageResult(
         status: StorageStatus.success,
         message: 'Loaded.',
-        data: StoredTripDeskData(
-          trips: [existingTrip],
-          expenses: [expense],
-        ),
+        data: StoredTripDeskData(trips: [existingTrip], expenses: [expense]),
       );
     final provider = TripProvider(storage: storage);
     await provider.loadData();
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
-        child: const MaterialApp(
-          home: AddEditTripScreen(tripId: 'trip-1'),
-        ),
+        child: const MaterialApp(home: AddEditTripScreen(tripId: 'trip-1')),
       ),
     );
     await tester.pump();
@@ -121,10 +139,22 @@ void main() {
       ),
     );
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Trip name'), 'Road trip');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Origin'), 'Home');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Destination'), 'Office');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Distance'), '25');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Trip name'),
+      'Road trip',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Origin'),
+      'Home',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Destination'),
+      'Office',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Distance'),
+      '25',
+    );
     await tester.tap(find.widgetWithText(FilledButton, 'Add trip'));
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Saving...'));
@@ -132,10 +162,7 @@ void main() {
 
     expect(storage.saveCalls, 1);
     storage.saveCompleter!.complete(
-      const StorageResult(
-        status: StorageStatus.success,
-        message: 'Saved.',
-      ),
+      const StorageResult(status: StorageStatus.success, message: 'Saved.'),
     );
     await tester.pumpAndSettle();
   });

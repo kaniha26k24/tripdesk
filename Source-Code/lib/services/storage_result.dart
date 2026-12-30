@@ -1,8 +1,4 @@
-enum StorageStatus {
-  success,
-  partial,
-  failure,
-}
+enum StorageStatus { success, partial, failure }
 
 class StorageResult<T> {
   const StorageResult({

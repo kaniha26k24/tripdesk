@@ -32,9 +32,11 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
     _initialized = true;
     final tripId = widget.tripId;
     if (tripId == null) return;
-    final trip = context.read<TripProvider>().trips.where(
-          (item) => item.id == tripId,
-        ).firstOrNull;
+    final trip = context
+        .read<TripProvider>()
+        .trips
+        .where((item) => item.id == tripId)
+        .firstOrNull;
     if (trip == null) return;
     _name.text = trip.name;
     _origin.text = trip.origin;
@@ -67,9 +69,9 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
     if (!_formKey.currentState!.validate()) return;
     final distance = double.tryParse(_distance.text.trim());
     if (distance == null || !distance.isFinite || distance <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid distance.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Enter a valid distance.')));
       return;
     }
     setState(() => _saving = true);
@@ -109,17 +111,11 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
   Widget build(BuildContext context) {
     final tripId = widget.tripId;
     if (tripId != null &&
-        !context.watch<TripProvider>().trips.any(
-          (trip) => trip.id == tripId,
-        )) {
-      return const InvalidRouteScreen(
-        message: 'This trip no longer exists.',
-      );
+        !context.watch<TripProvider>().trips.any((trip) => trip.id == tripId)) {
+      return const InvalidRouteScreen(message: 'This trip no longer exists.');
     }
     return Scaffold(
-      appBar: AppBar(
-        title: Text(tripId == null ? 'Add trip' : 'Edit trip'),
-      ),
+      appBar: AppBar(title: Text(tripId == null ? 'Add trip' : 'Edit trip')),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -132,10 +128,9 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
                   labelText: 'Trip name',
                   border: OutlineInputBorder(),
                 ),
-                validator: (value) =>
-                    value == null || value.trim().isEmpty
-                        ? 'Enter a trip name.'
-                        : null,
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Enter a trip name.'
+                    : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -144,10 +139,9 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
                   labelText: 'Origin',
                   border: OutlineInputBorder(),
                 ),
-                validator: (value) =>
-                    value == null || value.trim().isEmpty
-                        ? 'Enter an origin.'
-                        : null,
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Enter an origin.'
+                    : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -156,16 +150,16 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
                   labelText: 'Destination',
                   border: OutlineInputBorder(),
                 ),
-                validator: (value) =>
-                    value == null || value.trim().isEmpty
-                        ? 'Enter a destination.'
-                        : null,
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Enter a destination.'
+                    : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _distance,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: const InputDecoration(
                   labelText: 'Distance',
                   suffixText: 'km',
@@ -187,16 +181,15 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
               ),
               const SizedBox(height: 24),
               FilledButton(
-                onPressed: _saving ||
-                        context.watch<TripProvider>().isSubmitting
+                onPressed: _saving || context.watch<TripProvider>().isSubmitting
                     ? null
                     : _save,
                 child: Text(
                   _saving
                       ? 'Saving...'
                       : tripId == null
-                          ? 'Add trip'
-                          : 'Save changes',
+                      ? 'Add trip'
+                      : 'Save changes',
                 ),
               ),
             ],

@@ -59,7 +59,10 @@ void main() {
       expect(trip.name, '');
       expect(trip.origin, '');
       expect(trip.destination, '');
-      expect(trip.startDate, DateTime.fromMillisecondsSinceEpoch(0, isUtc: true));
+      expect(
+        trip.startDate,
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      );
       expect(trip.distanceKm, 0);
     });
 

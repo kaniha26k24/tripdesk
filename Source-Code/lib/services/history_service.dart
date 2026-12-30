@@ -11,9 +11,11 @@ class HistoryService {
     final preferences = await SharedPreferences.getInstance();
     final encoded = preferences.getStringList(_key) ?? [];
     return encoded
-        .map((item) => RainCalculation.fromJson(
-              jsonDecode(item) as Map<String, Object?>,
-            ))
+        .map(
+          (item) => RainCalculation.fromJson(
+            jsonDecode(item) as Map<String, Object?>,
+          ),
+        )
         .toList();
   }
 

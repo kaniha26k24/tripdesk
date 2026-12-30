@@ -11,10 +11,14 @@ abstract final class IdGenerator {
         .microsecondsSinceEpoch
         .toRadixString(16);
     final counter = _counter.toRadixString(16).padLeft(4, '0');
-    final randomA =
-        _random.nextInt(0x100000000).toRadixString(16).padLeft(8, '0');
-    final randomB =
-        _random.nextInt(0x100000000).toRadixString(16).padLeft(8, '0');
+    final randomA = _random
+        .nextInt(0x100000000)
+        .toRadixString(16)
+        .padLeft(8, '0');
+    final randomB = _random
+        .nextInt(0x100000000)
+        .toRadixString(16)
+        .padLeft(8, '0');
     return '$timestamp-$counter-$randomA-$randomB';
   }
 }

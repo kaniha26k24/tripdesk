@@ -54,10 +54,7 @@ void main() {
     final storage = FakeStartupStorage();
     final provider = TripProvider(storage: storage);
     await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: provider,
-        child: const TripdeskApp(),
-      ),
+      ChangeNotifierProvider.value(value: provider, child: const TripdeskApp()),
     );
     await tester.pumpAndSettle();
     expect(find.text('Trip data could not be loaded'), findsOneWidget);

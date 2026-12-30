@@ -56,8 +56,8 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
             }
             if (provider.hasError) {
               return _HomeError(
-                message: provider.errorMessage ??
-                    'Saved trips could not be loaded.',
+                message:
+                    provider.errorMessage ?? 'Saved trips could not be loaded.',
                 onRetry: () => provider.loadData(),
               );
             }
@@ -74,8 +74,7 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
             return LayoutBuilder(
               builder: (context, constraints) {
                 final compact = constraints.maxWidth < 360;
-                final horizontal =
-                    compact ? AppSpacing.lg : AppSpacing.xxl;
+                final horizontal = compact ? AppSpacing.lg : AppSpacing.xxl;
                 return ListView(
                   padding: EdgeInsets.fromLTRB(
                     horizontal,
@@ -86,25 +85,20 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
                   children: [
                     Text(
                       'Your trips',
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineSmall
+                      style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       '${trips.length} saved trips',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xxl),
                     TextField(
                       controller: _searchController,
-                      onChanged: (value) =>
-                          setState(() => _query = value),
+                      onChanged: (value) => setState(() => _query = value),
                       decoration: InputDecoration(
                         labelText: 'Search trips',
                         hintText: 'Name, origin or destination',
@@ -123,16 +117,12 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
                     if (trips.isEmpty)
                       const _EmptyTrips()
                     else if (visibleTrips.isEmpty)
-                      _NoSearchResults(
-                        query: _query,
-                        onClear: _clearSearch,
-                      )
+                      _NoSearchResults(query: _query, onClear: _clearSearch)
                     else
                       ...visibleTrips.map(
                         (trip) => _TripCard(
                           trip: trip,
-                          totalPaise:
-                              provider.tripTotalPaise(trip.id),
+                          totalPaise: provider.tripTotalPaise(trip.id),
                           compact: compact,
                           provider: provider,
                         ),
@@ -142,13 +132,12 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
                       child: ListTile(
                         leading: const Icon(Icons.calculate_outlined),
                         title: const Text('Rainwater calculator'),
-                        subtitle:
-                            const Text('Existing rainwater planning tool'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.calculator,
+                        subtitle: const Text(
+                          'Existing rainwater planning tool',
                         ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () =>
+                            Navigator.pushNamed(context, AppRoutes.calculator),
                       ),
                     ),
                   ],
@@ -189,8 +178,7 @@ class _TripCard extends StatelessWidget {
           arguments: TripDetailsRouteArgs(tripId: trip.id),
         ),
         child: Padding(
-          padding:
-              EdgeInsets.all(compact ? AppSpacing.lg : AppSpacing.xl),
+          padding: EdgeInsets.all(compact ? AppSpacing.lg : AppSpacing.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -208,9 +196,9 @@ class _TripCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ],
               ),
@@ -226,18 +214,12 @@ class _TripCard extends StatelessWidget {
                 spacing: AppSpacing.lg,
                 runSpacing: AppSpacing.sm,
                 children: [
-                  _InfoChip(
-                    icon: Icons.calendar_today_outlined,
-                    label: date,
-                  ),
+                  _InfoChip(icon: Icons.calendar_today_outlined, label: date),
                   _InfoChip(
                     icon: Icons.route_outlined,
                     label: '${trip.distanceKm.toStringAsFixed(1)} km',
                   ),
-                  _InfoChip(
-                    icon: Icons.receipt_long_outlined,
-                    label: total,
-                  ),
+                  _InfoChip(icon: Icons.receipt_long_outlined, label: total),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
@@ -316,10 +298,7 @@ class _InfoChip extends StatelessWidget {
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         const SizedBox(width: AppSpacing.xs),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }
@@ -337,10 +316,7 @@ class _EmptyTrips extends StatelessWidget {
           children: [
             const Icon(Icons.route_outlined, size: 48),
             const SizedBox(height: AppSpacing.md),
-            Text(
-              'No trips yet',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            Text('No trips yet', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: AppSpacing.sm),
             const Text(
               'Add your first trip to track toll, fuel, parking and other expenses.',
@@ -348,8 +324,7 @@ class _EmptyTrips extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xxl),
             FilledButton.icon(
-              onPressed: () =>
-                  Navigator.pushNamed(context, AppRoutes.tripAdd),
+              onPressed: () => Navigator.pushNamed(context, AppRoutes.tripAdd),
               icon: const Icon(Icons.add),
               label: const Text('Add trip'),
             ),
@@ -361,10 +336,7 @@ class _EmptyTrips extends StatelessWidget {
 }
 
 class _NoSearchResults extends StatelessWidget {
-  const _NoSearchResults({
-    required this.query,
-    required this.onClear,
-  });
+  const _NoSearchResults({required this.query, required this.onClear});
 
   final String query;
   final VoidCallback onClear;
@@ -383,10 +355,7 @@ class _NoSearchResults extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              'No trip matches "$query".',
-              textAlign: TextAlign.center,
-            ),
+            Text('No trip matches "$query".', textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.xxl),
             OutlinedButton.icon(
               onPressed: onClear,
@@ -422,10 +391,7 @@ class _HomeError extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-            ),
+            Text(message, textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.xxl),
             FilledButton.icon(
               onPressed: onRetry,

@@ -85,7 +85,9 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
   });
 
-  testWidgets('case-insensitive search does not modify saved trips', (tester) async {
+  testWidgets('case-insensitive search does not modify saved trips', (
+    tester,
+  ) async {
     final trip = Trip(
       id: 'trip-1',
       name: 'Client Visit',
@@ -193,8 +195,5 @@ class FakeHomeStorage extends StorageService {
     List<Trip> trips,
     List<Expense> expenses,
   ) async =>
-      const StorageResult(
-        status: StorageStatus.success,
-        message: 'Saved.',
-      );
+      const StorageResult(status: StorageStatus.success, message: 'Saved.');
 }

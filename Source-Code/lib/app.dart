@@ -27,8 +27,8 @@ class TripdeskApp extends StatelessWidget {
       themeMode: ThemeMode.system,
       home: const TripdeskStartupGate(),
       onGenerateRoute: (settings) {
-        final provider =
-            tripdeskNavigatorKey.currentContext?.read<TripProvider>();
+        final provider = tripdeskNavigatorKey.currentContext
+            ?.read<TripProvider>();
         return AppRoutes.onGenerateRoute(settings, provider);
       },
     );
@@ -59,8 +59,7 @@ class _TripdeskStartupGateState extends State<TripdeskStartupGate> {
     if (!mounted) return;
     setState(() {
       _initializing = false;
-      _initialLoadSucceeded =
-          result.isSuccess || result.isPartial;
+      _initialLoadSucceeded = result.isSuccess || result.isPartial;
     });
   }
 
@@ -70,8 +69,8 @@ class _TripdeskStartupGateState extends State<TripdeskStartupGate> {
     if (!_initialLoadSucceeded) {
       return Consumer<TripProvider>(
         builder: (context, provider, _) => _StartupErrorScreen(
-          message: provider.errorMessage ??
-              'Saved trip data could not be loaded.',
+          message:
+              provider.errorMessage ?? 'Saved trip data could not be loaded.',
           onRetry: _loadInitialData,
         ),
       );
@@ -113,10 +112,7 @@ class _StartupLoadingScreen extends StatelessWidget {
 }
 
 class _StartupErrorScreen extends StatelessWidget {
-  const _StartupErrorScreen({
-    required this.message,
-    required this.onRetry,
-  });
+  const _StartupErrorScreen({required this.message, required this.onRetry});
 
   final String message;
   final VoidCallback onRetry;
@@ -136,11 +132,7 @@ class _StartupErrorScreen extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: colors.error,
-                    ),
+                    Icon(Icons.error_outline, size: 48, color: colors.error),
                     const SizedBox(height: 20),
                     Text(
                       'Trip data could not be loaded',
@@ -151,9 +143,8 @@ class _StartupErrorScreen extends StatelessWidget {
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
+                      style: Theme.of(context).textTheme.bodyLarge
+                          ?.copyWith(color: colors.onSurfaceVariant),
                     ),
                     const SizedBox(height: 24),
                     FilledButton.icon(
@@ -301,10 +292,8 @@ class _NavButton extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: selected
-                            ? colors.primary
-                            : colors.onSurfaceVariant,
-                      ),
+                    color: selected ? colors.primary : colors.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),

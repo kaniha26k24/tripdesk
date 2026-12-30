@@ -12,8 +12,7 @@ class RainwaterCalculatorRoute extends StatefulWidget {
       _RainwaterCalculatorRouteState();
 }
 
-class _RainwaterCalculatorRouteState
-    extends State<RainwaterCalculatorRoute> {
+class _RainwaterCalculatorRouteState extends State<RainwaterCalculatorRoute> {
   final HistoryService _history = HistoryService();
   List<RainCalculation> _calculations = [];
 

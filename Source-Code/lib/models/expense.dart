@@ -1,11 +1,6 @@
 import '../core/id_generator.dart';
 
-enum ExpenseCategory {
-  toll,
-  fuel,
-  parking,
-  other,
-}
+enum ExpenseCategory { toll, fuel, parking, other }
 
 class Expense {
   const Expense({
@@ -42,13 +37,13 @@ class Expense {
   }
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'tripId': tripId,
-        'category': category.name,
-        'amountPaise': amountPaise,
-        'date': date.toUtc().toIso8601String(),
-        'note': note,
-      };
+    'id': id,
+    'tripId': tripId,
+    'category': category.name,
+    'amountPaise': amountPaise,
+    'date': date.toUtc().toIso8601String(),
+    'note': note,
+  };
 
   factory Expense.fromJson(Map<String, Object?> json) {
     return Expense(

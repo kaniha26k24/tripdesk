@@ -30,8 +30,7 @@ abstract final class AppRoutes {
   ) {
     if (provider == null) return false;
     return provider.expenses.any(
-      (expense) =>
-          expense.id == expenseId && expense.tripId == tripId,
+      (expense) => expense.id == expenseId && expense.tripId == tripId,
     );
   }
 
@@ -71,10 +70,7 @@ abstract final class AppRoutes {
         if (!_hasTrip(provider, args.tripId)) {
           return _invalid(settings, 'This trip no longer exists.');
         }
-        return _page(
-          settings,
-          ExpenseFormScreen(tripId: args.tripId),
-        );
+        return _page(settings, ExpenseFormScreen(tripId: args.tripId));
       case expenseEdit:
         final args = settings.arguments;
         if (args is! ExpenseEditRouteArgs ||
@@ -86,19 +82,12 @@ abstract final class AppRoutes {
         if (!_hasTrip(provider, args.tripId)) {
           return _invalid(settings, 'This trip no longer exists.');
         }
-        if (!_hasExpenseForTrip(
-          provider,
-          args.tripId,
-          args.expenseId!,
-        )) {
+        if (!_hasExpenseForTrip(provider, args.tripId, args.expenseId!)) {
           return _invalid(settings, 'This expense no longer exists.');
         }
         return _page(
           settings,
-          ExpenseFormScreen(
-            tripId: args.tripId,
-            expenseId: args.expenseId,
-          ),
+          ExpenseFormScreen(tripId: args.tripId, expenseId: args.expenseId),
         );
       case tripSummary:
         final args = settings.arguments;
@@ -126,20 +115,11 @@ abstract final class AppRoutes {
   }
 
   static Route<dynamic> _page(RouteSettings settings, Widget child) {
-    return MaterialPageRoute(
-      settings: settings,
-      builder: (_) => child,
-    );
+    return MaterialPageRoute(settings: settings, builder: (_) => child);
   }
 
-  static Route<dynamic> _invalid(
-    RouteSettings settings,
-    String message,
-  ) {
-    return _page(
-      settings,
-      InvalidRouteScreen(message: message),
-    );
+  static Route<dynamic> _invalid(RouteSettings settings, String message) {
+    return _page(settings, InvalidRouteScreen(message: message));
   }
 }
 
@@ -156,10 +136,7 @@ class TripDetailsRouteArgs {
 }
 
 class ExpenseEditRouteArgs {
-  const ExpenseEditRouteArgs({
-    required this.tripId,
-    this.expenseId,
-  });
+  const ExpenseEditRouteArgs({required this.tripId, this.expenseId});
 
   final String tripId;
   final String? expenseId;

@@ -13,11 +13,7 @@ import '../invalid_route_screen.dart';
 typedef ShareTextCallback = Future<ShareResult> Function(ShareParams);
 
 class TripSummaryScreen extends StatefulWidget {
-  const TripSummaryScreen({
-    super.key,
-    required this.tripId,
-    this.shareText,
-  });
+  const TripSummaryScreen({super.key, required this.tripId, this.shareText});
 
   final String tripId;
   final ShareTextCallback? shareText;
@@ -69,9 +65,9 @@ class _TripSummaryScreenState extends State<TripSummaryScreen> {
   Widget build(BuildContext context) {
     return Consumer<TripProvider>(
       builder: (context, provider, _) {
-        final trip = provider.trips.where(
-              (item) => item.id == widget.tripId,
-            ).firstOrNull;
+        final trip = provider.trips
+            .where((item) => item.id == widget.tripId)
+            .firstOrNull;
         if (trip == null) {
           return const InvalidRouteScreen(
             message: 'This trip no longer exists.',
@@ -80,8 +76,7 @@ class _TripSummaryScreenState extends State<TripSummaryScreen> {
         final total = provider.tripTotalPaise(widget.tripId);
         final totals = provider.categoryTotals(widget.tripId);
         final highest = provider.highestExpense(widget.tripId);
-        final costKm =
-            provider.costPerKilometrePaise(widget.tripId);
+        final costKm = provider.costPerKilometrePaise(widget.tripId);
         return Scaffold(
           appBar: AppBar(
             toolbarHeight: 96,
@@ -159,69 +154,66 @@ class _TripSummaryScreenState extends State<TripSummaryScreen> {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
-                ...ExpenseCategory.values.map(
-                  (category) {
-                    final categoryTotal = totals[category] ?? 0;
-                    final percentage =
-                        provider.categoryPercentage(widget.tripId, category);
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    _categoryIcon(category),
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
+                ...ExpenseCategory.values.map((category) {
+                  final categoryTotal = totals[category] ?? 0;
+                  final percentage = provider.categoryPercentage(
+                    widget.tripId,
+                    category,
+                  );
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  _categoryIcon(category),
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    _categoryName(category),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
                                   ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      _categoryName(category),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium,
-                                    ),
+                                ),
+                                Flexible(
+                                  child: Text(
+                                    MoneyFormatter.fromPaise(categoryTotal),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.right,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
                                   ),
-                                  Flexible(
-                                    child: Text(
-                                      MoneyFormatter.fromPaise(categoryTotal),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.right,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              LinearProgressIndicator(
-                                value: percentage / 100,
-                                minHeight: 8,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${percentage.toStringAsFixed(1)}%',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            LinearProgressIndicator(
+                              value: percentage / 100,
+                              minHeight: 8,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${percentage.toStringAsFixed(1)}%',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
                         ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                }),
                 const SizedBox(height: 16),
                 Card(
                   child: Padding(
@@ -261,7 +253,7 @@ class _TripSummaryScreenState extends State<TripSummaryScreen> {
                           highest == null
                               ? 'No expenses'
                               : '${_categoryName(highest.category)} • '
-                                  '${MoneyFormatter.fromPaise(highest.amountPaise)}',
+                                    '${MoneyFormatter.fromPaise(highest.amountPaise)}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),

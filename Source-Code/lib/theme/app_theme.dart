@@ -16,8 +16,9 @@ abstract final class AppTheme {
       brightness: brightness,
     );
     final textTheme = AppTypography.textTheme(brightness);
-    final scaffoldColor =
-        isLight ? AppColors.lightScaffold : AppColors.darkScaffold;
+    final scaffoldColor = isLight
+        ? AppColors.lightScaffold
+        : AppColors.darkScaffold;
 
     return ThemeData(
       useMaterial3: true,

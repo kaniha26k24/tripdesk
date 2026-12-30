@@ -19,9 +19,7 @@ void main() {
     await tester.pumpWidget(const TripdeskRoot());
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.widgetWithText(FloatingActionButton, 'Add trip'),
-    );
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Add trip'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Trip name'),
@@ -107,9 +105,7 @@ void main() {
   testWidgets('test environment reopen restores saved trip', (tester) async {
     await tester.pumpWidget(const TripdeskRoot());
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(FloatingActionButton, 'Add trip'),
-    );
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Add trip'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Trip name'),
@@ -147,17 +143,12 @@ Future<void> _addExpense(
   await tester.tap(find.widgetWithText(FloatingActionButton, 'Add expense'));
   await tester.pumpAndSettle();
   if (category != null) {
-    await tester.tap(
-      find.byType(DropdownButtonFormField<ExpenseCategory>),
-    );
+    await tester.tap(find.byType(DropdownButtonFormField<ExpenseCategory>));
     await tester.pump();
     await tester.tap(find.text(category).last);
     await tester.pump();
   }
-  await tester.enterText(
-    find.widgetWithText(TextFormField, 'Amount'),
-    amount,
-  );
+  await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), amount);
   await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
   await tester.pumpAndSettle();
 }

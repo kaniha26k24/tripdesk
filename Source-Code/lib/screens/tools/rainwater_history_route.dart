@@ -8,8 +8,7 @@ class RainwaterHistoryRoute extends StatefulWidget {
   const RainwaterHistoryRoute({super.key});
 
   @override
-  State<RainwaterHistoryRoute> createState() =>
-      _RainwaterHistoryRouteState();
+  State<RainwaterHistoryRoute> createState() => _RainwaterHistoryRouteState();
 }
 
 class _RainwaterHistoryRouteState extends State<RainwaterHistoryRoute> {
@@ -34,9 +33,6 @@ class _RainwaterHistoryRouteState extends State<RainwaterHistoryRoute> {
 
   @override
   Widget build(BuildContext context) {
-    return HistoryScreen(
-      calculations: _calculations,
-      onClear: _clear,
-    );
+    return HistoryScreen(calculations: _calculations, onClear: _clear);
   }
 }

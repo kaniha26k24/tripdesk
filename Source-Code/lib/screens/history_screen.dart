@@ -4,7 +4,11 @@ import '../models/calculation.dart';
 import '../utils/date_formatter.dart';
 
 class HistoryScreen extends StatelessWidget {
-  const HistoryScreen({super.key, required this.calculations, required this.onClear});
+  const HistoryScreen({
+    super.key,
+    required this.calculations,
+    required this.onClear,
+  });
 
   final List<RainCalculation> calculations;
   final Future<void> Function() onClear;
@@ -29,7 +33,9 @@ class HistoryScreen extends StatelessWidget {
                       foregroundColor: colors.onPrimaryContainer,
                       child: const Icon(Icons.water_drop),
                     ),
-                    title: Text('${calculation.liters.toStringAsFixed(calculation.liters >= 1000 ? 0 : 1)} litres'),
+                    title: Text(
+                      '${calculation.liters.toStringAsFixed(calculation.liters >= 1000 ? 0 : 1)} litres',
+                    ),
                     subtitle: Text(
                       '${calculation.roofArea.toStringAsFixed(1)} m² roof · ${calculation.rainfall.toStringAsFixed(1)} mm rain',
                     ),

@@ -47,9 +47,7 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
-        child: const MaterialApp(
-          home: TripDetailsScreen(tripId: 'trip-1'),
-        ),
+        child: const MaterialApp(home: TripDetailsScreen(tripId: 'trip-1')),
       ),
     );
     await tester.pump();
@@ -69,9 +67,7 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
-        child: const MaterialApp(
-          home: TripDetailsScreen(tripId: 'missing'),
-        ),
+        child: const MaterialApp(home: TripDetailsScreen(tripId: 'missing')),
       ),
     );
     await tester.pump();
@@ -107,9 +103,7 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
-        child: const MaterialApp(
-          home: TripDetailsScreen(tripId: 'trip-1'),
-        ),
+        child: const MaterialApp(home: TripDetailsScreen(tripId: 'trip-1')),
       ),
     );
     await tester.pump();
@@ -124,8 +118,9 @@ void main() {
     expect(find.text('₹0.00'), findsWidgets);
   });
 
-  testWidgets('expense add and edit update the mounted details screen',
-      (tester) async {
+  testWidgets('expense add and edit update the mounted details screen', (
+    tester,
+  ) async {
     final trip = Trip(
       id: 'trip-1',
       name: 'Office trip',
@@ -145,9 +140,7 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
-        child: const MaterialApp(
-          home: TripDetailsScreen(tripId: 'trip-1'),
-        ),
+        child: const MaterialApp(home: TripDetailsScreen(tripId: 'trip-1')),
       ),
     );
     await tester.pump();
@@ -202,35 +195,26 @@ void main() {
       ..loadResult = StorageResult(
         status: StorageStatus.success,
         message: 'Loaded.',
-        data: StoredTripDeskData(
-          trips: [trip],
-          expenses: [fuel, toll],
-        ),
+        data: StoredTripDeskData(trips: [trip], expenses: [fuel, toll]),
       );
     final provider = TripProvider(storage: storage);
     await provider.loadData();
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
-        child: const MaterialApp(
-          home: TripDetailsScreen(tripId: 'trip-1'),
-        ),
+        child: const MaterialApp(home: TripDetailsScreen(tripId: 'trip-1')),
       ),
     );
     await tester.pump();
 
-    await tester.tap(
-      find.widgetWithText(ChoiceChip, 'Fuel'),
-    );
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Fuel'));
     await tester.pump();
     expect(find.textContaining('fuel'), findsOneWidget);
     expect(find.textContaining('toll'), findsNothing);
     expect(provider.expenses, hasLength(2));
     expect(provider.tripTotalPaise('trip-1'), 15000);
 
-    await tester.tap(
-      find.widgetWithText(ChoiceChip, 'Parking'),
-    );
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Parking'));
     await tester.pump();
     expect(find.text('No expenses in this category.'), findsOneWidget);
     expect(provider.expenses, hasLength(2));
@@ -253,8 +237,5 @@ class FakeDetailsStorage extends StorageService {
     List<Trip> trips,
     List<Expense> expenses,
   ) async =>
-      const StorageResult(
-        status: StorageStatus.success,
-        message: 'Saved.',
-      );
+      const StorageResult(status: StorageStatus.success, message: 'Saved.');
 }

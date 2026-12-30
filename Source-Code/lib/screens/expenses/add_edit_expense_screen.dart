@@ -8,11 +8,7 @@ import '../../utils/rupee_parser.dart';
 import '../invalid_route_screen.dart';
 
 class ExpenseFormScreen extends StatefulWidget {
-  const ExpenseFormScreen({
-    super.key,
-    required this.tripId,
-    this.expenseId,
-  });
+  const ExpenseFormScreen({super.key, required this.tripId, this.expenseId});
 
   final String tripId;
   final String? expenseId;
@@ -38,9 +34,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     _initialized = true;
     final expenseId = widget.expenseId;
     if (expenseId == null) return;
-    final expense = context.read<TripProvider>().expenses.where(
-          (item) => item.id == expenseId,
-        ).firstOrNull;
+    final expense = context
+        .read<TripProvider>()
+        .expenses
+        .where((item) => item.id == expenseId)
+        .firstOrNull;
     if (expense == null || expense.tripId != widget.tripId) return;
     _existingExpense = expense;
     _category = expense.category;
@@ -71,9 +69,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     if (!_formKey.currentState!.validate()) return;
     final paise = RupeeParser.parsePaise(_amount.text);
     if (paise == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid amount.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Enter a valid amount.')));
       return;
     }
     setState(() => _saving = true);
@@ -114,16 +111,13 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<TripProvider>();
     if (!provider.trips.any((trip) => trip.id == widget.tripId)) {
-      return const InvalidRouteScreen(
-        message: 'This trip no longer exists.',
-      );
+      return const InvalidRouteScreen(message: 'This trip no longer exists.');
     }
     final expenseId = widget.expenseId;
     if (expenseId != null &&
         !provider.expenses.any(
           (expense) =>
-              expense.id == expenseId &&
-              expense.tripId == widget.tripId,
+              expense.id == expenseId && expense.tripId == widget.tripId,
         )) {
       return const InvalidRouteScreen(
         message: 'This expense no longer exists.',
@@ -160,8 +154,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _amount,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: const InputDecoration(
                   labelText: 'Amount',
                   prefixText: '₹',
@@ -191,8 +186,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                   _saving
                       ? 'Saving...'
                       : expenseId == null
-                          ? 'Add expense'
-                          : 'Save changes',
+                      ? 'Add expense'
+                      : 'Save changes',
                 ),
               ),
             ],

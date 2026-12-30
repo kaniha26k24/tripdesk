@@ -12,22 +12,17 @@ import 'package:tripdesk/services/storage_service.dart';
 
 void main() {
   testWidgets('valid rupees convert accurately to paise', (tester) async {
-    final storage = FakeExpenseStorage()
-      ..loadResult = _loadedTrip();
+    final storage = FakeExpenseStorage()..loadResult = _loadedTrip();
     final provider = TripProvider(storage: storage);
     await provider.loadData();
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
-        child: const MaterialApp(
-          home: ExpenseFormScreen(tripId: 'trip-1'),
-        ),
+        child: const MaterialApp(home: ExpenseFormScreen(tripId: 'trip-1')),
       ),
     );
 
-    await tester.tap(
-      find.byType(DropdownButtonFormField<ExpenseCategory>),
-    );
+    await tester.tap(find.byType(DropdownButtonFormField<ExpenseCategory>));
     await tester.pump();
     await tester.tap(find.text('Fuel'));
     await tester.pump();
@@ -44,18 +39,16 @@ void main() {
     expect(provider.expenses.first.tripId, 'trip-1');
   });
 
-  testWidgets('rejects blank zero negative nonnumeric and excessive values',
-      (tester) async {
-    final storage = FakeExpenseStorage()
-      ..loadResult = _loadedTrip();
+  testWidgets('rejects blank zero negative nonnumeric and excessive values', (
+    tester,
+  ) async {
+    final storage = FakeExpenseStorage()..loadResult = _loadedTrip();
     final provider = TripProvider(storage: storage);
     await provider.loadData();
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
-        child: const MaterialApp(
-          home: ExpenseFormScreen(tripId: 'trip-1'),
-        ),
+        child: const MaterialApp(home: ExpenseFormScreen(tripId: 'trip-1')),
       ),
     );
 
@@ -73,12 +66,12 @@ void main() {
           value == '0'
               ? 'greater than zero'
               : value == '10000000.01'
-                  ? 'too large'
-                  : value == '-1'
-                      ? 'up to 2 decimal'
-                      : value == 'abc'
-                          ? 'up to 2 decimal'
-                          : 'up to 2 decimal',
+              ? 'too large'
+              : value == '-1'
+              ? 'up to 2 decimal'
+              : value == 'abc'
+              ? 'up to 2 decimal'
+              : 'up to 2 decimal',
         ),
         findsOneWidget,
       );
@@ -101,10 +94,7 @@ void main() {
       ChangeNotifierProvider.value(
         value: provider,
         child: const MaterialApp(
-          home: ExpenseFormScreen(
-            tripId: 'trip-1',
-            expenseId: 'expense-1',
-          ),
+          home: ExpenseFormScreen(tripId: 'trip-1', expenseId: 'expense-1'),
         ),
       ),
     );
@@ -123,24 +113,18 @@ void main() {
   });
 
   testWidgets('repeated save tap is prevented', (tester) async {
-    final storage = FakeExpenseStorage()
-      ..loadResult = _loadedTrip();
+    final storage = FakeExpenseStorage()..loadResult = _loadedTrip();
     storage.saveCompleter = Completer<StorageResult<void>>();
     final provider = TripProvider(storage: storage);
     await provider.loadData();
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
-        child: const MaterialApp(
-          home: ExpenseFormScreen(tripId: 'trip-1'),
-        ),
+        child: const MaterialApp(home: ExpenseFormScreen(tripId: 'trip-1')),
       ),
     );
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Amount'),
-      '10',
-    );
+    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '10');
     await tester.tap(find.widgetWithText(FilledButton, 'Add expense'));
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Saving...'));
@@ -148,18 +132,15 @@ void main() {
 
     expect(storage.saveCalls, 1);
     storage.saveCompleter!.complete(
-      const StorageResult(
-        status: StorageStatus.success,
-        message: 'Saved.',
-      ),
+      const StorageResult(status: StorageStatus.success, message: 'Saved.'),
     );
     await tester.pumpAndSettle();
   });
 
-  testWidgets('small phone keyboard and large font remain usable',
-      (tester) async {
-    final storage = FakeExpenseStorage()
-      ..loadResult = _loadedTrip();
+  testWidgets('small phone keyboard and large font remain usable', (
+    tester,
+  ) async {
+    final storage = FakeExpenseStorage()..loadResult = _loadedTrip();
     final provider = TripProvider(storage: storage);
     await provider.loadData();
     await tester.pumpWidget(
@@ -171,9 +152,7 @@ void main() {
         ),
         child: ChangeNotifierProvider.value(
           value: provider,
-          child: const MaterialApp(
-            home: ExpenseFormScreen(tripId: 'trip-1'),
-          ),
+          child: const MaterialApp(home: ExpenseFormScreen(tripId: 'trip-1')),
         ),
       ),
     );

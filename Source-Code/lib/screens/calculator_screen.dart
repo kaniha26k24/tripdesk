@@ -69,12 +69,14 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         children: [
           Text(
             'Estimate collection',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
           Text(
             'Use one rainfall event or enter annual rainfall for a yearly estimate.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 24),
           Form(
@@ -83,7 +85,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               children: [
                 TextFormField(
                   controller: _areaController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'Roof area',
                     hintText: 'e.g. 100',
@@ -95,7 +99,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _rainfallController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'Rainfall',
                     hintText: 'e.g. 25',
@@ -107,7 +113,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _coefficientController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'Runoff coefficient',
                     hintText: '0.85',
@@ -121,7 +129,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     'Typical: metal roof 0.90, tile 0.85, concrete 0.80',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colors.onSurfaceVariant),
                   ),
                 ),
               ],
@@ -141,20 +150,24 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 padding: const EdgeInsets.all(22),
                 child: Column(
                   children: [
-                    Text('Estimated collection', style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      'Estimated collection',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 8),
                     Text(
                       '${_result!.liters.toStringAsFixed(_result!.liters >= 1000 ? 0 : 1)} L',
                       style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                            color: colors.onPrimaryContainer,
-                            fontWeight: FontWeight.w800,
-                          ),
+                        color: colors.onPrimaryContainer,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       '${_result!.roofArea.toStringAsFixed(1)} m² × ${_result!.rainfall.toStringAsFixed(1)} mm × ${_result!.runoffCoefficient.toStringAsFixed(2)} runoff',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onPrimaryContainer),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: colors.onPrimaryContainer),
                     ),
                   ],
                 ),

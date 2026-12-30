@@ -35,13 +35,13 @@ class Trip {
   }
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'name': name,
-        'origin': origin,
-        'destination': destination,
-        'startDate': startDate.toUtc().toIso8601String(),
-        'distanceKm': distanceKm,
-      };
+    'id': id,
+    'name': name,
+    'origin': origin,
+    'destination': destination,
+    'startDate': startDate.toUtc().toIso8601String(),
+    'distanceKm': distanceKm,
+  };
 
   factory Trip.fromJson(Map<String, Object?> json) {
     return Trip(

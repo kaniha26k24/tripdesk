@@ -34,13 +34,10 @@ class StoredTripDeskData {
 }
 
 class StorageService {
-  StorageService({
-    SharedPreferences? preferences,
-    PreferencesStore? store,
-  }) : _store = store ??
-            (preferences == null
-                ? null
-                : SharedPreferencesStore(preferences));
+  StorageService({SharedPreferences? preferences, PreferencesStore? store})
+    : _store =
+          store ??
+          (preferences == null ? null : SharedPreferencesStore(preferences));
 
   static const int schemeVersion = 1;
   static const String _versionKey = 'tripdesk_storage_scheme_version';
@@ -59,13 +56,12 @@ class StorageService {
   Future<StorageResult<List<Trip>>> loadTrips() =>
       _loadList<Trip>(_tripsKey, Trip.fromJson, _validTrip, 'trip');
 
-  Future<StorageResult<List<Expense>>> loadExpenses() =>
-      _loadList<Expense>(
-        _expensesKey,
-        Expense.fromJson,
-        _validExpense,
-        'expense',
-      );
+  Future<StorageResult<List<Expense>>> loadExpenses() => _loadList<Expense>(
+    _expensesKey,
+    Expense.fromJson,
+    _validExpense,
+    'expense',
+  );
 
   Future<StorageResult<StoredTripDeskData>> loadAll() async {
     final trips = await loadTrips();
@@ -81,7 +77,8 @@ class StorageService {
             trips.corruptRawPreserved || expenses.corruptRawPreserved,
       );
     }
-    final partial = trips.isPartial ||
+    final partial =
+        trips.isPartial ||
         expenses.isPartial ||
         trips.isFailure ||
         expenses.isFailure;
@@ -99,8 +96,7 @@ class StorageService {
       ),
       corruptRawPreserved:
           trips.corruptRawPreserved || expenses.corruptRawPreserved,
-      migrationNeeded:
-          trips.migrationNeeded || expenses.migrationNeeded,
+      migrationNeeded: trips.migrationNeeded || expenses.migrationNeeded,
     );
   }
 
@@ -126,12 +122,12 @@ class StorageService {
     }
     return StorageResult(
       status: StorageStatus.success,
-      message: tripResult.corruptRawPreserved ||
-              expenseResult.corruptRawPreserved
+      message:
+          tripResult.corruptRawPreserved || expenseResult.corruptRawPreserved
           ? 'All data saved. Corrupt raw data was preserved.'
           : 'All data saved successfully.',
-      corruptRawPreserved: tripResult.corruptRawPreserved ||
-          expenseResult.corruptRawPreserved,
+      corruptRawPreserved:
+          tripResult.corruptRawPreserved || expenseResult.corruptRawPreserved,
     );
   }
 
@@ -236,8 +232,10 @@ class StorageService {
           corruptRawPreserved: backup,
         );
       }
-      final written =
-          await preferences.setString(_versionKey, '$schemeVersion');
+      final written = await preferences.setString(
+        _versionKey,
+        '$schemeVersion',
+      );
       return written
           ? const StorageResult(
               status: StorageStatus.success,
@@ -274,8 +272,11 @@ class StorageService {
       }
       final decoded = jsonDecode(raw);
       if (decoded is! List) {
-        final backup =
-            await _preserveRaw(key, raw, 'Stored $name data is not a list.');
+        final backup = await _preserveRaw(
+          key,
+          raw,
+          'Stored $name data is not a list.',
+        );
         return StorageResult(
           status: StorageStatus.failure,
           message: backup
@@ -331,11 +332,7 @@ class StorageService {
           migrationNeeded: await _migrationNeeded(),
         );
       }
-      final backup = await _preserveRaw(
-        key,
-        raw,
-        'Malformed JSON: $error',
-      );
+      final backup = await _preserveRaw(key, raw, 'Malformed JSON: $error');
       return StorageResult(
         status: StorageStatus.failure,
         message: backup
@@ -362,18 +359,15 @@ class StorageService {
     try {
       final preferences = await _prefs();
       final existingRaw = preferences.getString(key);
-      final existing = await _preserveExisting(
-        key,
-        existingRaw,
-        valid,
-        name,
-      );
+      final existing = await _preserveExisting(key, existingRaw, valid, name);
       if (existing.isFailure) return existing;
-      final encoded = jsonEncode(values.map((value) {
-        if (value is Trip) return value.toJson();
-        if (value is Expense) return value.toJson();
-        throw StateError('Unsupported storage value type.');
-      }).toList());
+      final encoded = jsonEncode(
+        values.map((value) {
+          if (value is Trip) return value.toJson();
+          if (value is Expense) return value.toJson();
+          throw StateError('Unsupported storage value type.');
+        }).toList(),
+      );
       if (!await preferences.setString(key, encoded)) {
         return StorageResult(
           status: StorageStatus.failure,
@@ -443,8 +437,10 @@ class StorageService {
     try {
       final preferences = await _prefs();
       _backupCounter = (_backupCounter + 1) & 0xffff;
-      final timestamp =
-          DateTime.now().toUtc().microsecondsSinceEpoch.toRadixString(16);
+      final timestamp = DateTime.now()
+          .toUtc()
+          .microsecondsSinceEpoch
+          .toRadixString(16);
       final counter = _backupCounter.toRadixString(16).padLeft(4, '0');
       final backupKey = 'tripdesk_corrupt_${key}_${timestamp}_$counter';
       return await preferences.setString(
@@ -473,10 +469,7 @@ class StorageService {
   Future<bool> _migrationNeeded() async =>
       (await loadSchemeVersion()).migrationNeeded;
 
-  bool _validLegacyRaw(
-    String? raw,
-    bool Function(Map<String, Object?>) valid,
-  ) {
+  bool _validLegacyRaw(String? raw, bool Function(Map<String, Object?>) valid) {
     if (raw == null || raw.trim().isEmpty) return true;
     try {
       final decoded = jsonDecode(raw);
@@ -524,8 +517,7 @@ bool _validExpense(Map<String, Object?> json) {
   if (json['id'] is! String || (json['id'] as String).trim().isEmpty) {
     return false;
   }
-  if (json['tripId'] is! String ||
-      (json['tripId'] as String).trim().isEmpty) {
+  if (json['tripId'] is! String || (json['tripId'] as String).trim().isEmpty) {
     return false;
   }
   final category = json['category'];

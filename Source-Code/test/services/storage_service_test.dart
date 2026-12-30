@@ -29,10 +29,7 @@ void main() {
   });
 
   test('empty JSON list loads as empty success', () async {
-    SharedPreferences.setMockInitialValues({
-      tripsKey: '[]',
-      expensesKey: '[]',
-    });
+    SharedPreferences.setMockInitialValues({tripsKey: '[]', expensesKey: '[]'});
     final preferences = await SharedPreferences.getInstance();
     final service = StorageService(preferences: preferences);
 
@@ -46,9 +43,7 @@ void main() {
   });
 
   test('malformed JSON returns failure and preserves raw backup', () async {
-    SharedPreferences.setMockInitialValues({
-      tripsKey: '{broken json',
-    });
+    SharedPreferences.setMockInitialValues({tripsKey: '{broken json'});
     final preferences = await SharedPreferences.getInstance();
     final service = StorageService(preferences: preferences);
 
@@ -139,29 +134,28 @@ void main() {
     expect(loaded.data!.single.id, 'trip-1');
   });
 
-  test('save preserves corrupt raw data before replacing with empty list', () async {
-    SharedPreferences.setMockInitialValues({
-      tripsKey: '{broken json',
-    });
-    final preferences = await SharedPreferences.getInstance();
-    final service = StorageService(preferences: preferences);
+  test(
+    'save preserves corrupt raw data before replacing with empty list',
+    () async {
+      SharedPreferences.setMockInitialValues({tripsKey: '{broken json'});
+      final preferences = await SharedPreferences.getInstance();
+      final service = StorageService(preferences: preferences);
 
-    final saved = await service.saveTrips([]);
-    final currentRaw = preferences.getString(tripsKey);
-    final backupKeys =
-        preferences.getKeys().where((key) => key.startsWith('tripdesk_corrupt_'));
+      final saved = await service.saveTrips([]);
+      final currentRaw = preferences.getString(tripsKey);
+      final backupKeys = preferences.getKeys().where(
+        (key) => key.startsWith('tripdesk_corrupt_'),
+      );
 
-    expect(saved.isSuccess, isTrue);
-    expect(saved.corruptRawPreserved, isTrue);
-    expect(currentRaw, '[]');
-    expect(backupKeys, isNotEmpty);
-  });
+      expect(saved.isSuccess, isTrue);
+      expect(saved.corruptRawPreserved, isTrue);
+      expect(currentRaw, '[]');
+      expect(backupKeys, isNotEmpty);
+    },
+  );
 
   test('missing scheme version migrates to version 1', () async {
-    SharedPreferences.setMockInitialValues({
-      tripsKey: '[]',
-      expensesKey: '[]',
-    });
+    SharedPreferences.setMockInitialValues({tripsKey: '[]', expensesKey: '[]'});
     final preferences = await SharedPreferences.getInstance();
     final service = StorageService(preferences: preferences);
 
@@ -172,9 +166,7 @@ void main() {
   });
 
   test('newer scheme version returns failure', () async {
-    SharedPreferences.setMockInitialValues({
-      versionKey: '999',
-    });
+    SharedPreferences.setMockInitialValues({versionKey: '999'});
     final preferences = await SharedPreferences.getInstance();
     final service = StorageService(preferences: preferences);
 
@@ -203,9 +195,7 @@ void main() {
   });
 
   test('negative scheme version returns failure', () async {
-    SharedPreferences.setMockInitialValues({
-      versionKey: '-1',
-    });
+    SharedPreferences.setMockInitialValues({versionKey: '-1'});
     final preferences = await SharedPreferences.getInstance();
     final service = StorageService(preferences: preferences);
 
@@ -215,30 +205,33 @@ void main() {
     expect(migrated.message, contains('invalid'));
   });
 
-  test('loadAll returns partial recoverable expenses when trips fail', () async {
-    SharedPreferences.setMockInitialValues({
-      tripsKey: '{broken json',
-      expensesKey: jsonEncode([
-        Expense(
-          id: 'expense-1',
-          tripId: 'trip-1',
-          category: ExpenseCategory.toll,
-          amountPaise: 5000,
-          date: DateTime.utc(2026),
-        ).toJson(),
-      ]),
-    });
-    final preferences = await SharedPreferences.getInstance();
-    final service = StorageService(preferences: preferences);
+  test(
+    'loadAll returns partial recoverable expenses when trips fail',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        tripsKey: '{broken json',
+        expensesKey: jsonEncode([
+          Expense(
+            id: 'expense-1',
+            tripId: 'trip-1',
+            category: ExpenseCategory.toll,
+            amountPaise: 5000,
+            date: DateTime.utc(2026),
+          ).toJson(),
+        ]),
+      });
+      final preferences = await SharedPreferences.getInstance();
+      final service = StorageService(preferences: preferences);
 
-    final loaded = await service.loadAll();
+      final loaded = await service.loadAll();
 
-    expect(loaded.isPartial, isTrue);
-    expect(loaded.data!.trips, isEmpty);
-    expect(loaded.data!.expenses, hasLength(1));
-    expect(loaded.data!.expenses.first.id, 'expense-1');
-    expect(loaded.corruptRawPreserved, isTrue);
-  });
+      expect(loaded.isPartial, isTrue);
+      expect(loaded.data!.trips, isEmpty);
+      expect(loaded.data!.expenses, hasLength(1));
+      expect(loaded.data!.expenses.first.id, 'expense-1');
+      expect(loaded.corruptRawPreserved, isTrue);
+    },
+  );
 }
 
 class ThrowingStore implements PreferencesStore {

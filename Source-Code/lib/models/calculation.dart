@@ -16,13 +16,13 @@ class RainCalculation {
   final double liters;
 
   Map<String, Object> toJson() => {
-        'id': id,
-        'createdAt': createdAt.toIso8601String(),
-        'roofArea': roofArea,
-        'rainfall': rainfall,
-        'runoffCoefficient': runoffCoefficient,
-        'liters': liters,
-      };
+    'id': id,
+    'createdAt': createdAt.toIso8601String(),
+    'roofArea': roofArea,
+    'rainfall': rainfall,
+    'runoffCoefficient': runoffCoefficient,
+    'liters': liters,
+  };
 
   factory RainCalculation.fromJson(Map<String, Object?> json) {
     return RainCalculation(

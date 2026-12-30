@@ -70,9 +70,7 @@ void main() {
 
     test('category parsing accepts all supported categories', () {
       for (final category in ExpenseCategory.values) {
-        final expense = Expense.fromJson({
-          'category': category.name,
-        });
+        final expense = Expense.fromJson({'category': category.name});
         expect(expense.category, category);
       }
     });

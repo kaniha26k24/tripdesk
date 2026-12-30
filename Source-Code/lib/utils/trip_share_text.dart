@@ -24,8 +24,7 @@ abstract final class TripShareText {
       'Category breakdown',
       ...ExpenseCategory.values.map((category) {
         final categoryTotal = totals[category] ?? 0;
-        final percentage =
-            provider.categoryPercentage(trip.id, category);
+        final percentage = provider.categoryPercentage(trip.id, category);
         return '${_categoryName(category)}: '
             '${MoneyFormatter.fromPaise(categoryTotal)} '
             '(${percentage.toStringAsFixed(1)}%)';
