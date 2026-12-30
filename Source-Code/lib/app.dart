@@ -8,14 +8,14 @@ import 'screens/history_screen.dart';
 import 'services/history_service.dart';
 import 'theme/app_theme.dart';
 
-class RainWaterApp extends StatefulWidget {
-  const RainWaterApp({super.key});
+class TripdeskApp extends StatefulWidget {
+  const TripdeskApp({super.key});
 
   @override
-  State<RainWaterApp> createState() => _RainWaterAppState();
+  State<TripdeskApp> createState() => _TripdeskAppState();
 }
 
-class _RainWaterAppState extends State<RainWaterApp> {
+class _TripdeskAppState extends State<TripdeskApp> {
   final ThemeMode _themeMode = ThemeMode.system;
   final HistoryService _historyService = HistoryService();
   int _selectedIndex = 0;
@@ -56,7 +56,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
     ];
 
     return MaterialApp(
-      title: 'RainWater Calculator',
+      title: 'tripdesk',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

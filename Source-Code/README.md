@@ -14,6 +14,6 @@ flutter build apk --release
 If this folder is empty, scaffold the app in place:
 
 ```powershell
-flutter create . --project-name <your_app> --org com.example --platforms=android
+flutter create . --project-name tripdesk --org com.kaniha --platforms=android
 ```
 
